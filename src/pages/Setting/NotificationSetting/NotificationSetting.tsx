@@ -102,6 +102,9 @@ export default function NotificationSetting() {
   const {
     data: settings = DEFAULT_SETTINGS,
     isSuccess: isSettingsReady,
+    isError: isSettingsError,
+    isFetching: isFetchingSettings,
+    dataUpdatedAt,
     refetch: refetchSettings,
   } = useNotificationSettingsQuery();
   const { mutateAsync: updateSettings, isPending } =
@@ -142,6 +145,8 @@ export default function NotificationSetting() {
   }, [isChecking, refetchSettings]);
 
   const settingsLocked = !isSettingsReady || isPending || isChecking;
+  const isInitialLoadError =
+    dataUpdatedAt === 0 && isSettingsError && !isFetchingSettings;
 
   const saveSettings = async (
     nextSettings: NotificationSettingsType,
@@ -258,11 +263,12 @@ export default function NotificationSetting() {
     <>
       <PageTitle title="알림 설정" />
       <S.Container>
-        {toastMessage && !isTimePickerOpen && (
+        {!isTimePickerOpen && (
           <ToastModal
             isVisible={Boolean(toastMessage)}
             onClose={() => setToastMessage("")}
             text={toastMessage}
+            errorMessage={isInitialLoadError ? "알림 설정을 불러오지 못했어요." : ""}
             showOverlay={false}
             variant="snackbar"
           />
@@ -364,60 +370,68 @@ export default function NotificationSetting() {
           onClickBackBtn={() => navigate("/home")}
         />
         <S.List>
-          <S.MasterRow
-            type="button"
-            disabled={settingsLocked}
-            onClick={handleToggleAll}
-          >
-            <S.Title>전체 알림 허용</S.Title>
-            <S.Value $active={isAllEnabled}>
-              {isChecking ? "확인 중…" : isAllEnabled ? "On" : "Off"}
-            </S.Value>
-          </S.MasterRow>
-          {SETTING_ITEMS.map((item) => {
-            const disabled =
-              settingsLocked ||
-              (item.key !== "marketingEnabled" && !isAllEnabled);
-            const isActive = draftSettings[item.key];
-            const valueText =
-              item.key === "quoteReminderEnabled" && isActive
-                ? reminderTimeText
-                : isActive
-                  ? "On"
-                  : "Off";
-
-            return (
-              <S.Row
-                key={item.key}
+          {dataUpdatedAt === 0 ? (
+            !isInitialLoadError && (
+              <S.Description role="status">알림 설정을 불러오는 중이에요</S.Description>
+            )
+          ) : (
+            <>
+              <S.MasterRow
                 type="button"
-                aria-haspopup={
-                  item.key === "quoteReminderEnabled" ? "dialog" : undefined
-                }
-                aria-expanded={
-                  item.key === "quoteReminderEnabled"
-                    ? isTimePickerOpen
-                    : undefined
-                }
-                $disabled={disabled}
-                disabled={disabled}
-                onClick={() =>
-                  item.key === "quoteReminderEnabled"
-                    ? handleReminderRowClick()
-                    : handleToggleItem(item.key)
-                }
+                disabled={settingsLocked}
+                onClick={handleToggleAll}
               >
-                <S.TextBox>
-                  <S.Title>{item.title}</S.Title>
-                  {item.description && (
-                    <S.Description>{item.description}</S.Description>
-                  )}
-                </S.TextBox>
-                <S.Value $active={isActive} $disabled={disabled}>
-                  {valueText}
+                <S.Title>전체 알림 허용</S.Title>
+                <S.Value $active={isAllEnabled}>
+                  {isChecking ? "확인 중…" : isAllEnabled ? "On" : "Off"}
                 </S.Value>
-              </S.Row>
-            );
-          })}
+              </S.MasterRow>
+              {SETTING_ITEMS.map((item) => {
+                const disabled =
+                  settingsLocked ||
+                  (item.key !== "marketingEnabled" && !isAllEnabled);
+                const isActive = draftSettings[item.key];
+                const valueText =
+                  item.key === "quoteReminderEnabled" && isActive
+                    ? reminderTimeText
+                    : isActive
+                      ? "On"
+                      : "Off";
+
+                return (
+                  <S.Row
+                    key={item.key}
+                    type="button"
+                    aria-haspopup={
+                      item.key === "quoteReminderEnabled" ? "dialog" : undefined
+                    }
+                    aria-expanded={
+                      item.key === "quoteReminderEnabled"
+                        ? isTimePickerOpen
+                        : undefined
+                    }
+                    $disabled={disabled}
+                    disabled={disabled}
+                    onClick={() =>
+                      item.key === "quoteReminderEnabled"
+                        ? handleReminderRowClick()
+                        : handleToggleItem(item.key)
+                    }
+                  >
+                    <S.TextBox>
+                      <S.Title>{item.title}</S.Title>
+                      {item.description && (
+                        <S.Description>{item.description}</S.Description>
+                      )}
+                    </S.TextBox>
+                    <S.Value $active={isActive} $disabled={disabled}>
+                      {valueText}
+                    </S.Value>
+                  </S.Row>
+                );
+              })}
+            </>
+          )}
         </S.List>
       </S.Container>
     </>
