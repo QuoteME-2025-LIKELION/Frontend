@@ -22,7 +22,7 @@ import * as S from "./HomeBox.styles";
 interface HomeBoxProps {
   date?: string;
   myQuote: MyQuote | null;
-  onShare?: (shareProcess: () => Promise<void>) => void; // EditQuoteTags에서는 전달 X
+  onShare?: (shareProcess: () => Promise<void>) => void;
   onEditTags?: () => void;
 }
 
@@ -230,15 +230,17 @@ export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxP
               alt=""
             />
           </S.IconButton>
-          <S.IconButton
-            type="button"
-            aria-label="공유하기"
-            $hidden={!hasFeed}
-            onClick={handleShare}
-            disabled={!hasFeed || !onShare}
-          >
-            <img src={shareIcon} alt="" />
-          </S.IconButton>
+          {onShare && (
+            <S.IconButton
+              type="button"
+              aria-label="공유하기"
+              $hidden={!hasFeed}
+              onClick={handleShare}
+              disabled={!hasFeed}
+            >
+              <img src={shareIcon} alt="" />
+            </S.IconButton>
+          )}
         </S.BottomActions>
       </S.Bottom>
     </S.Container>

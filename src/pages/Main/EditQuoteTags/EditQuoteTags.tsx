@@ -6,7 +6,6 @@ import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useArchivesByDateQuery } from "@/hooks/queries/useArchiveQueries";
 import { useQuotesByDateQuery } from "@/hooks/queries/useQuoteQueries";
-import { useImageShare } from "@/hooks/share/useImageShare";
 import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
 import {
   getNotificationFeedPath,
@@ -56,14 +55,6 @@ export default function EditQuoteTags() {
     resolveOwnQuote(daily.data?.myQuotes, archive.data, quoteId);
   const isLoading = daily.isLoading || archive.isLoading;
   const isLoadError = daily.isError || archive.isError;
-  const {
-    shareStatus,
-    executeShare,
-    resetShareStatus,
-    showShareErrorToast,
-    closeShareErrorToast,
-  } = useImageShare();
-
   useEffect(() => {
     if (!validDate) navigate("/not-found", { replace: true });
   }, [validDate, navigate]);
@@ -76,28 +67,6 @@ export default function EditQuoteTags() {
         errorMessage={isLoadError && !myQuote ? "태그 정보를 불러오지 못했어요." : ""}
         showOverlay={false}
       />
-      {shareStatus !== "nothing" && (
-        <ToastModal
-          isVisible
-          onClose={resetShareStatus}
-          text={
-            shareStatus === "sharing"
-              ? "이미지 저장 중이에요."
-              : "이미지를 저장했어요."
-          }
-          isOnShare={shareStatus === "sharing"}
-          showOverlay={false}
-        />
-      )}
-      {showShareErrorToast && (
-        <ToastModal
-          isVisible
-          onClose={closeShareErrorToast}
-          text="이미지를 저장하지 못했어요."
-          showOverlay={false}
-        />
-      )}
-
       {isLoading && !myQuote && (
         <Spinner inline tone="primary" label="명언 불러오는 중" />
       )}
@@ -106,7 +75,7 @@ export default function EditQuoteTags() {
       )}
       {myQuote && (
         <>
-          <HomeBox date={date} myQuote={myQuote} onShare={executeShare} />
+          <HomeBox date={date} myQuote={myQuote} />
           <NewQuote
             key={myQuote.id}
             quote={{
