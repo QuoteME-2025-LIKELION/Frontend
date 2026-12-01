@@ -77,10 +77,10 @@ export function useUpdateNotificationSettingsMutation() {
   return useMutation({
     mutationFn: (payload: NotificationSettings) =>
       notificationApi.updateSettings(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: notificationQueryKeys.settings(),
-      });
+    onSuccess: async ({ data }) => {
+      const queryKey = notificationQueryKeys.settings();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, data);
     },
   });
 }
