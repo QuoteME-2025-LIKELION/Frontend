@@ -24,6 +24,7 @@ const styles = names.map(name => `export const ${name} = props => {
 const modules = {
   'react-router-dom': url('export const useNavigate=()=>()=>{};'),
   '@/components/Search/Search': url('export default ()=>null;'),
+  '@/components/Spinner/Spinner': url('export default ({ label }) => globalThis.__quoteFriendsReact.createElement("span", { role: "status" }, label);'),
   '@/components/ToastModal/ToastModal': url('export default props=>props.errorMessage ? globalThis.__quoteFriendsReact.createElement("div", {role:"status"}, props.errorMessage) : null;'),
   '@/hooks/queries/useFriendQueries': url('export const useFriendsQuery=()=>globalThis.__quoteFriendsState;'),
   '@/hooks/queries/useProfileQueries': url('export const useMyProfileQuery=()=>({data:{id:1},isSuccess:true});'),

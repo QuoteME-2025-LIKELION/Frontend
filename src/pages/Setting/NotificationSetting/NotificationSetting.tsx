@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import type { NotificationSettings as NotificationSettingsType } from "@/api/notificationApi";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useNotificationSettingsQuery,
@@ -372,7 +373,7 @@ export default function NotificationSetting() {
         <S.List>
           {dataUpdatedAt === 0 ? (
             !isInitialLoadError && (
-              <S.Description role="status">알림 설정을 불러오는 중이에요</S.Description>
+              <Spinner inline tone="primary" label="알림 설정을 불러오는 중이에요" />
             )
           ) : (
             <>

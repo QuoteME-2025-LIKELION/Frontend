@@ -20,7 +20,7 @@ const mappings={react, 'react/jsx-runtime':import.meta.resolve('react/jsx-runtim
  '@/hooks/queries/useFriendQueries':friends, '@/hooks/queries/useGroupQueries':queries,
  '@/hooks/ui/useDebounce':url('export default value=>value;'),
 };
-for(const name of ['ConfirmModal','Header','PageTitle','Search','ToastModal','UserListItem']) mappings[`@/components/${name}/${name}`]=url(`export default '${name}';`);
+for(const name of ['ConfirmModal','Header','PageTitle','Search','Spinner','ToastModal','UserListItem']) mappings[`@/components/${name}/${name}`]=url(`export default '${name}';`);
 for(const [from,to] of Object.entries(mappings))code=code.replaceAll(`"${from}"`,JSON.stringify(to));
 const Invite=(await import(url(code))).default;
 function nodes(tree){if(tree==null||typeof tree!=='object')return [];if(Array.isArray(tree))return tree.flatMap(nodes);return [tree,...nodes(tree.props?.children)];}

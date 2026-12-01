@@ -21,15 +21,17 @@ const spin = keyframes`
   }
 `;
 
-export const Spinner = styled.div<{ $inline: boolean }>`
+export const Spinner = styled.div<{ $inline: boolean; $tone: "light" | "primary" }>`
   display: flex;
   justify-content: center;
   align-items: center;
   width: ${({ $inline }) => ($inline ? "1.25rem" : "50px")};
   aspect-ratio: 1;
-  border: 3px solid rgba(255, 255, 255, 0.3);
+  border: 3px solid
+    ${({ $tone }) => ($tone === "primary" ? theme.colors["grey-200"] : "rgba(255, 255, 255, 0.3)")};
   box-sizing: border-box;
-  border-top-color: ${theme.colors.white};
+  border-top-color: ${({ $tone }) =>
+    $tone === "primary" ? theme.colors.primary : theme.colors.white};
   border-radius: 100%;
 
   animation: ${spin} 1s ease-in-out infinite;

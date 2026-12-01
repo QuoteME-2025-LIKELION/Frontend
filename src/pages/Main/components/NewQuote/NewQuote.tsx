@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import tagCheckboxCheckedIcon from "@/assets/icons/quote-feed/tag-checkbox-checked.svg";
 import tagCheckboxUncheckedIcon from "@/assets/icons/quote-feed/tag-checkbox-unchecked.svg";
 import Search from "@/components/Search/Search";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useFriendsQuery } from "@/hooks/queries/useFriendQueries";
 import { useMyProfileQuery } from "@/hooks/queries/useProfileQueries";
@@ -175,7 +176,7 @@ export default function NewQuote({
           나중에 태그를 추가하거나 수정할 수 있어요.
         </S.Description>
         {!areFriendsReady && !isFriendsError && (
-          <S.Description role="status">친구 목록을 불러오는 중입니다.</S.Description>
+          <Spinner inline tone="primary" label="친구 목록을 불러오는 중입니다." />
         )}
         {isFriendsError ? null : tagCandidates.length === 0 ? (
           areFriendsReady && (mode !== "fix" || areRequestsReady) && <S.EmptyBox>

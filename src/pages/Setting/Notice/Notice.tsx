@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { NoticeSummary } from "@/api/noticeApi";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useNoticesQuery } from "@/hooks/queries/useNoticeQueries";
 
@@ -52,7 +53,9 @@ export default function Notice() {
           onClickBackBtn={handleBack}
         />
         {isPending && (
-          <S.Empty role="status">공지사항을 불러오는 중입니다.</S.Empty>
+          <S.Empty>
+            <Spinner inline tone="primary" label="공지사항을 불러오는 중입니다." />
+          </S.Empty>
         )}
         <ToastModal errorMessage={isError ? "공지사항을 불러오지 못했어요." : ""} />
         {notices !== undefined && (

@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { quoteApi } from "@/api/quoteApi";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useMarkNotificationReadMutation,
@@ -180,8 +181,8 @@ export default function Notification() {
           onChangeFilter={setSelectedFilter}
         />
         {isNotificationsPending && (
-          <S.Message role="status">
-            <S.MessageText>알림을 불러오는 중이에요</S.MessageText>
+          <S.Message>
+            <Spinner inline tone="primary" label="알림을 불러오는 중이에요" />
           </S.Message>
         )}
         {notifications !== undefined &&

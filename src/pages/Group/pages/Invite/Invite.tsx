@@ -6,6 +6,7 @@ import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
 import Search from "@/components/Search/Search";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import UserListItem from "@/components/UserListItem/UserListItem";
 import { useFriendsQuery } from "@/hooks/queries/useFriendQueries";
@@ -227,7 +228,9 @@ export default function Invite() {
           />
           <S.FriendList>
             {isListPending ? (
-              <S.EmptyBox>목록을 불러오고 있어요</S.EmptyBox>
+              <S.EmptyBox>
+                <Spinner inline tone="primary" label="목록을 불러오고 있어요" />
+              </S.EmptyBox>
             ) : isListError ? null : filteredFriends.length > 0 ? (
               filteredFriends.map((friend) => (
                 <UserListItem

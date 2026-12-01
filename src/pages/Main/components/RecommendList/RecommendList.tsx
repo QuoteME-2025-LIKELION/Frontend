@@ -3,6 +3,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 
 import type { AiUsageResponse } from "@/api/quoteApi";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { quoteQueryKeys, useQuoteSummaryQuery } from "@/hooks/queries/useQuoteQueries";
 import theme from "@/styles/theme";
@@ -108,9 +109,7 @@ export default function RecommendList({
           <S.UsageText aria-live="polite">{usageText}</S.UsageText>
         </S.RefreshButton>
         {isFetching && (
-          <S.StatusText role="status">
-            AI 추천을 불러오는 중입니다.
-          </S.StatusText>
+          <Spinner inline tone="primary" label="AI 추천을 불러오는 중입니다." />
         )}
         {isError && !isFetching && (
           <S.StatusText role="alert">{errorMessage}</S.StatusText>
