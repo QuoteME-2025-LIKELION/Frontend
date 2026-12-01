@@ -26,8 +26,8 @@ export default function BlockedMembers() {
       <Header title="차단 목록" showBackBtn showXBtn={false} backgroundColor="secondary"
         onClickBackBtn={() => navigate("/account-setting")} />
       {unblockTarget && <ConfirmModal
-        question={`${unblockTarget.nickname}님의 차단을 해제할까요?`}
-        description="차단을 해제해도 친구 관계는 복구되지 않습니다"
+        question={`${unblockTarget.nickname}님의 차단을\n해제할까요?`}
+        description={"차단을 해제해도 친구 관계는\n복구되지 않습니다"}
         cancelText="돌아가기" confirmText="해제"
         onClose={() => setUnblockTarget(null)}
         onConfirm={() => {

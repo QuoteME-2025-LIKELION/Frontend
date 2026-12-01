@@ -62,7 +62,7 @@ export const Container = styled.div<{
   display: flex;
   flex-direction: column;
   justify-content: ${({ $variant }) =>
-    $variant === "card" ? "stretch" : "center"};
+    $variant === "card" ? "start" : "safe center"};
   align-items: center;
   background-color: ${theme.colors.secondary};
   border-radius: ${({ $variant }) =>
@@ -73,7 +73,16 @@ export const Container = styled.div<{
   max-width: ${({ $variant }) =>
     $variant === "card" ? "calc(100vw - 3rem)" : "16.625rem"};
   min-height: ${({ $variant }) =>
-    $variant === "card" ? "8.75rem" : "8.875rem"};
+    $variant === "card"
+      ? "min(8.75rem, calc(100% - 2rem))"
+      : "min(8.875rem, calc(100% - 2rem))"};
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+
+  > * {
+    flex-shrink: 0;
+  }
+
   box-shadow: ${({ $variant }) =>
     $variant === "card" ? "0 2px 8px rgba(0, 0, 0, 0.18)" : "none"};
   animation: ${({ $isClosing }) => ($isClosing ? fadeOut : fadeIn)} 0.3s
@@ -86,39 +95,26 @@ export const Question = styled.div<{ $variant: "default" | "card" }>`
       ? "1.625rem 1.5rem 0.625rem"
       : "2.5rem 1.25rem 3.125rem"};
   width: 100%;
-  display: flex;
-  flex-direction: ${({ $variant }) => ($variant === "card" ? "column" : "row")};
-  justify-content: center;
-  align-items: center;
   text-align: center;
 
   ${theme.fonts.batang}
   color: ${theme.colors.black};
   font-size: ${({ $variant }) => ($variant === "card" ? "1rem" : "0.9375rem")};
-  line-height: ${({ $variant }) => ($variant === "card" ? "1.55" : "1")};
+  line-height: ${({ $variant }) => ($variant === "card" ? "1.55" : "1.4")};
   letter-spacing: -0.3px;
   font-weight: ${({ $variant }) => ($variant === "card" ? "700" : "500")};
-  white-space: ${({ $variant }) => ($variant === "card" ? "normal" : "nowrap")};
+  white-space: pre-line;
   word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 
-  span {
-    display: block;
-    max-width: 100%;
-  }
-
-  div {
+  strong {
     ${theme.fonts.pretendard}
-    color: ${theme.colors.black};
-    font-size: 0.9375rem;
-    letter-spacing: -0.3px;
     font-weight: 600;
   }
 
   @media screen and (max-width: 360px) {
     font-size: 0.8125rem;
-    div {
-      font-size: 0.8125rem;
-    }
   }
 `;
 
@@ -204,7 +200,10 @@ export const Description = styled.div`
   line-height: 1.5;
   font-weight: 500;
   letter-spacing: -0.24px;
+  white-space: pre-line;
   word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 `;
 
 export const Div = styled.div<{ $variant: "default" | "card" }>`

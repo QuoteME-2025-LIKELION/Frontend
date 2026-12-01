@@ -130,7 +130,7 @@ export default function ChangeMessage() {
     } catch (err) {
       if (!mounted.current) return;
       console.error("그룹 메시지 변경 오류:", err);
-      setErrorMessage("그룹 메시지 변경에 실패했습니다.");
+      setErrorMessage("그룹 메시지 변경에 실패했어요.");
       setShowErrorToast(true);
     } finally {
       saving.current = false;

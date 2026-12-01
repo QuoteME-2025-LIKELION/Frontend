@@ -150,12 +150,13 @@ export default function ConfirmModal({
       <S.Container $isClosing={isClosing} $variant={variant}>
         <S.Question id={titleId} $variant={variant}>
           {lines ? (
-            lines.map((line) => <span key={line}>{line}</span>)
+            lines.map((line) => <div key={line}>{line}</div>)
           ) : (
             <>
-              {nickname && <div>{nickname}</div>}
-              {question}&nbsp;{nickname2 && <div>{nickname2}</div>}
-              {question2 && question2}
+              {nickname && <strong>{nickname}</strong>}
+              {question}
+              {nickname2 && <> <strong>{nickname2}</strong></>}
+              {question2}
             </>
           )}
         </S.Question>

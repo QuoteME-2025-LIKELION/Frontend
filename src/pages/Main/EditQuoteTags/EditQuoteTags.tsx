@@ -82,8 +82,8 @@ export default function EditQuoteTags() {
           onClose={resetShareStatus}
           text={
             shareStatus === "sharing"
-              ? "명언 이미지를 저장 중이에요."
-              : "명언 이미지를 저장했어요."
+              ? "이미지 저장 중이에요."
+              : "이미지를 저장했어요."
           }
           isOnShare={shareStatus === "sharing"}
           showOverlay={false}
@@ -93,7 +93,7 @@ export default function EditQuoteTags() {
         <ToastModal
           isVisible
           onClose={closeShareErrorToast}
-          text="이미지 저장에 실패했습니다."
+          text="이미지를 저장하지 못했어요."
           showOverlay={false}
         />
       )}

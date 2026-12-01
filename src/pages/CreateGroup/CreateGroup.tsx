@@ -190,7 +190,7 @@ export default function CreateGroup() {
 
         if (failedInvites.length > 0) {
           setPendingInvites(failedInvites);
-          setErrorMessage("일부 친구 초대에 실패했습니다.");
+          setErrorMessage("일부 친구 초대에 실패했어요.");
           setShowErrorToast(true);
           return;
         }
@@ -215,7 +215,7 @@ export default function CreateGroup() {
       setErrorMessage(
         isDuplicateGroupName
           ? "이미 사용 중인 그룹 이름입니다."
-          : "그룹 생성에 실패했어요."
+          : "그룹을 만들지 못했어요."
       );
       setShowErrorToast(true);
     } finally {
@@ -260,7 +260,7 @@ export default function CreateGroup() {
       setGroupName(name);
       setStep(2);
     } catch {
-      setGroupNameError("그룹 이름을 확인하지 못했어요. 다시 시도해 주세요.");
+      setGroupNameError("그룹 이름을 확인하지 못했어요.");
     } finally {
       groupNameCheckLock.current = false;
       setIsCheckingGroupName(false);
