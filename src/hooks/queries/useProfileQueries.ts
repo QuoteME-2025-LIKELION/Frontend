@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   profileApi,
+  type AccountProfileResponse,
   type DeleteAccountRequest,
   type SetupProfileRequest,
   type UpdateSettingsProfileRequest,
@@ -126,8 +127,14 @@ export function useUpdateAccountMutation() {
   return useMutation({
     mutationFn: (payload: UpdateAccountRequest) =>
       profileApi.updateAccount(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: profileQueryKeys.account() });
+    onSuccess: async (_, payload) => {
+      const queryKey = profileQueryKeys.account();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<AccountProfileResponse>(
+        queryKey,
+        (current) => current && { ...current, ...payload }
+      );
+      queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.my() });
     },
   });

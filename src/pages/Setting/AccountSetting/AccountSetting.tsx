@@ -7,6 +7,7 @@ import kakaoIcon from "@/assets/icons/account/kakao.png";
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useLogoutMutation } from "@/hooks/queries/useAuthQueries";
 import {
@@ -80,10 +81,26 @@ export default function AccountSetting() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const sheetRef = useModalDialog(sheetType !== null);
   const selectedYearRef = useRef<HTMLButtonElement | null>(null);
-  const selectedBirthYearRef = useRef<number | null>(null);
-  const currentGender = genderDraft ?? normalizeGender(accountProfile?.gender);
-  const currentBirthYear: number | null =
-    birthYearDraft ?? parseBirthYear(accountProfile?.birthYear);
+  const saving = useRef(false);
+  const isSaving = updateAccountMutation.isPending;
+  const savedGender = normalizeGender(accountProfile?.gender);
+  const savedBirthYear = parseBirthYear(accountProfile?.birthYear);
+  const currentGender = genderDraft ?? savedGender;
+  const currentBirthYear = birthYearDraft ?? savedBirthYear;
+  const canEdit = Boolean(accountProfile) && !isSaving;
+
+  const openSheet = (type: Exclude<SheetType, null>) => {
+    if (!canEdit || saving.current) return;
+    setToastMessage("");
+    setGenderDraft(savedGender);
+    setBirthYearDraft(savedBirthYear);
+    setSheetType(type);
+  };
+  const closeSheet = () => {
+    if (saving.current) return;
+    setToastMessage("");
+    setSheetType(null);
+  };
 
   const getProviderStatus = (provider: LinkedProvider) => {
     if (isAccountProfilePending) return "확인 중";
@@ -107,59 +124,38 @@ export default function AccountSetting() {
     return () => window.cancelAnimationFrame(frame);
   }, [sheetType]);
 
-  const saveAccount = async (
-    nextGender = currentGender,
-    nextBirthYear = currentBirthYear
-  ) => {
-    const resetDrafts = () => {
-      selectedBirthYearRef.current = null;
-      setGenderDraft(normalizeGender(accountProfile?.gender));
-      setBirthYearDraft(parseBirthYear(accountProfile?.birthYear));
-    };
-
-    if (isAccountProfilePending || !accountProfile) {
-      resetDrafts();
-      setToastMessage("계정 정보를 불러오지 못했어요.");
+  const saveAccount = async () => {
+    if (!accountProfile || saving.current) return;
+    if (!accountProfile.email) {
+      setToastMessage("계정 이메일을 불러오지 못했어요.");
       return;
     }
-
-    if (nextBirthYear === null || parseBirthYear(nextBirthYear) === null) {
-      resetDrafts();
+    if (currentBirthYear === null) {
+      setSheetType("birth");
       setToastMessage("출생연도를 선택해 주세요.");
       return;
     }
-
-    if (!accountProfile.email) {
-      resetDrafts();
-      setToastMessage("계정 이메일을 불러오지 못했습니다.");
+    if (currentGender === savedGender && currentBirthYear === savedBirthYear) {
+      closeSheet();
       return;
     }
 
+    saving.current = true;
+    setToastMessage("");
     try {
       await updateAccountMutation.mutateAsync({
         email: accountProfile.email,
-        gender: nextGender,
-        birthYear: String(nextBirthYear),
+        gender: currentGender,
+        birthYear: String(currentBirthYear),
       });
+      setSheetType(null);
       setToastMessage("계정 정보가 저장되었습니다.");
-    } catch (e) {
-      resetDrafts();
-      console.error("계정 정보 저장 실패", e);
-      setToastMessage("계정 정보 저장에 실패했습니다.");
+    } catch (error) {
+      console.error("계정 정보 저장 실패", error);
+      setToastMessage("계정 정보를 저장하지 못했어요.");
+    } finally {
+      saving.current = false;
     }
-  };
-
-  const handleGenderDone = () => {
-    setSheetType(null);
-    void saveAccount(currentGender);
-  };
-
-  const handleBirthDone = () => {
-    setSheetType(null);
-    void saveAccount(
-      currentGender,
-      selectedBirthYearRef.current ?? currentBirthYear
-    );
   };
 
   const centerSelectedOption = (element: HTMLButtonElement) => {
@@ -184,7 +180,7 @@ export default function AccountSetting() {
     <>
       <PageTitle title="계정 관리" />
       <S.Container>
-        {(toastMessage || isAccountProfileError) && (
+        {!sheetType && (toastMessage || isAccountProfileError) && (
           <ToastModal
             isVisible={Boolean(toastMessage)}
             onClose={() => setToastMessage("")}
@@ -208,32 +204,38 @@ export default function AccountSetting() {
           showXBtn={false}
           title="계정 관리"
           backgroundColor="secondary"
-          onClickBackBtn={() => navigate("/home")}
+          onClickBackBtn={() => {
+            if (saving.current) return;
+            if (location.state?.backToPrevious === true) navigate(-1);
+            else navigate("/home", { replace: true });
+          }}
         />
         <S.Content>
           <S.Section>
             <S.SectionTitle>계정 정보</S.SectionTitle>
+            {isAccountProfilePending && (
+              <Spinner inline tone="primary" label="계정 정보를 불러오는 중이에요" />
+            )}
             <S.InfoList>
               <S.InfoRow
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={sheetType === "gender"}
-                onClick={() => setSheetType("gender")}
+                disabled={!canEdit}
+                onClick={() => openSheet("gender")}
               >
                 <S.RowLabel>성별</S.RowLabel>
-                <S.RowValue>{formatGender(currentGender)}</S.RowValue>
+                <S.RowValue>{formatGender(savedGender)}</S.RowValue>
               </S.InfoRow>
               <S.InfoRow
                 type="button"
                 aria-haspopup="dialog"
                 aria-expanded={sheetType === "birth"}
-                onClick={() => {
-                  selectedBirthYearRef.current = currentBirthYear;
-                  setSheetType("birth");
-                }}
+                disabled={!canEdit}
+                onClick={() => openSheet("birth")}
               >
                 <S.RowLabel>출생연도</S.RowLabel>
-                <S.RowValue>{formatBirthYear(currentBirthYear)}</S.RowValue>
+                <S.RowValue>{formatBirthYear(savedBirthYear)}</S.RowValue>
               </S.InfoRow>
               <S.InfoRow type="button" onClick={() => navigate("/blocked-members")}>
                 <S.RowLabel>차단 목록</S.RowLabel>
@@ -296,7 +298,7 @@ export default function AccountSetting() {
           </S.LogoutButton>
           <S.DeleteButton
             type="button"
-            onClick={() => navigate("/account-delete")}
+            onClick={() => navigate("/account-delete", { state: { backToPrevious: true } })}
           >
             계정삭제
           </S.DeleteButton>
@@ -309,18 +311,27 @@ export default function AccountSetting() {
             aria-modal="true"
             onCancel={(event) => {
               event.preventDefault();
-              setSheetType(null);
+              closeSheet();
             }}
             onClick={(event) => {
-              if (event.target === event.currentTarget) setSheetType(null);
+              if (event.target === event.currentTarget) closeSheet();
             }}
           >
             <S.Sheet onClick={(event) => event.stopPropagation()}>
+              {toastMessage && (
+                <ToastModal
+                  isVisible
+                  text={toastMessage}
+                  onClose={() => setToastMessage("")}
+                  showOverlay={false}
+                />
+              )}
               <S.GenderList>
                 {GENDER_OPTIONS.map((option) => (
                   <S.GenderOption
                     key={option.label}
                     type="button"
+                    disabled={isSaving}
                     aria-pressed={currentGender === option.value}
                     onClick={() => setGenderDraft(option.value)}
                   >
@@ -329,8 +340,8 @@ export default function AccountSetting() {
                   </S.GenderOption>
                 ))}
               </S.GenderList>
-              <S.SheetDoneButton type="button" onClick={handleGenderDone}>
-                완료
+              <S.SheetDoneButton type="button" disabled={isSaving} onClick={saveAccount}>
+                {isSaving ? "저장 중…" : "완료"}
               </S.SheetDoneButton>
             </S.Sheet>
           </S.SheetOverlay>
@@ -343,13 +354,21 @@ export default function AccountSetting() {
             aria-modal="true"
             onCancel={(event) => {
               event.preventDefault();
-              setSheetType(null);
+              closeSheet();
             }}
             onClick={(event) => {
-              if (event.target === event.currentTarget) setSheetType(null);
+              if (event.target === event.currentTarget) closeSheet();
             }}
           >
             <S.Sheet onClick={(event) => event.stopPropagation()}>
+              {toastMessage && (
+                <ToastModal
+                  isVisible
+                  text={toastMessage}
+                  onClose={() => setToastMessage("")}
+                  showOverlay={false}
+                />
+              )}
               <S.YearPicker>
                 {YEAR_OPTIONS.map((year) => (
                   <S.PickerOption
@@ -358,10 +377,10 @@ export default function AccountSetting() {
                       currentBirthYear === year ? selectedYearRef : undefined
                     }
                     type="button"
+                    disabled={isSaving}
                     aria-pressed={currentBirthYear === year}
                     $selected={currentBirthYear === year}
                     onClick={(event) => {
-                      selectedBirthYearRef.current = year;
                       setBirthYearDraft(year);
                       centerSelectedOption(event.currentTarget);
                     }}
@@ -370,8 +389,8 @@ export default function AccountSetting() {
                   </S.PickerOption>
                 ))}
               </S.YearPicker>
-              <S.SheetDoneButton type="button" onClick={handleBirthDone}>
-                완료
+              <S.SheetDoneButton type="button" disabled={isSaving} onClick={saveAccount}>
+                {isSaving ? "저장 중…" : "완료"}
               </S.SheetDoneButton>
             </S.Sheet>
           </S.SheetOverlay>

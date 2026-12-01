@@ -124,7 +124,7 @@ export default function HomeSideMenu({
                 aria-label="프로필 관리"
                 onClick={() =>
                   navigate("/profile-center", {
-                    state: { from: "/home" },
+                    state: { from: "/home", backToPrevious: true },
                   })
                 }
               >
@@ -156,7 +156,7 @@ export default function HomeSideMenu({
             </S.ToggleBtn>
             <S.ToggleBtn
               type="button"
-              onClick={() => navigate("/account-setting")}
+              onClick={() => navigate("/account-setting", { state: { backToPrevious: true } })}
             >
               계정 관리
             </S.ToggleBtn>

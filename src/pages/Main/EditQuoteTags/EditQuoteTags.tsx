@@ -97,7 +97,7 @@ export default function EditQuoteTags() {
           <S.ToggleBtn
             onClick={() =>
               navigate("/profile-center", {
-                state: { from: "/home" }, // home 페이지(메인 화면에서 바로 왔다고 표시)
+                state: { from: "/home", backToPrevious: true }, // home 페이지(메인 화면에서 바로 왔다고 표시)
               })
             }
           >

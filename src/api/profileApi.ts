@@ -4,6 +4,7 @@ export interface UpdateSettingsProfileRequest {
   nickname: string;
   introduction: string;
   image?: File | null;
+  profileImage?: "";
 }
 
 export interface SetupProfileRequest extends UpdateSettingsProfileRequest {
@@ -52,6 +53,7 @@ function createProfileFormData({
   nickname,
   introduction,
   image,
+  profileImage,
 }: UpdateSettingsProfileRequest) {
   const formData = new FormData();
 
@@ -61,7 +63,7 @@ function createProfileFormData({
 
   formData.append(
     "data",
-    new Blob([JSON.stringify({ nickname, introduction })], {
+    new Blob([JSON.stringify({ nickname, introduction, profileImage })], {
       type: "application/json",
     })
   );
