@@ -11,7 +11,7 @@ interface ButtonProps extends Omit<ComponentPropsWithRef<"button">, "title"> {
   disableActive?: boolean;
 }
 
-/** 일반 동작은 button, 폼 제출은 명시적으로 type="submit"을 사용한다. */
+// 기본 동작 버튼은 폼을 제출하지 않으며 제출이 필요할 때만 type을 지정한다.
 export default function Button({
   title,
   children,

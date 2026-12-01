@@ -19,6 +19,7 @@ interface RecommendListProps {
   aiRequestState: AiRequestState;
 }
 
+// AI 추천을 조회하고 성공한 결과에서 게시할 문장을 고른다.
 export default function RecommendList({
   content,
   aiUsage,
@@ -51,6 +52,7 @@ export default function RecommendList({
     id: index + 1,
     text,
   }));
+  // 조회 결과가 바뀌면 같은 목록 번호라도 이전 선택을 재사용하지 않는다.
   const selectedId =
     selection?.dataUpdatedAt === dataUpdatedAt ? selection.id : null;
   const errorStatus = axios.isAxiosError(error) ? error.response?.status : null;

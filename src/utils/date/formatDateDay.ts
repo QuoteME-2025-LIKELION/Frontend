@@ -1,9 +1,4 @@
-/**
- * - ISO 형식의 날짜 문자열을 받아 'MM/DD' 형식의 날짜와 요일을 반환하는 함수
- * - 아카이브 - 나의 명언 페이지에서 사용
- * @param isoString 'YYYY-MM-DDTHH:mm:ss.sss' 형식의 날짜 문자열
- * @returns { date: 'MM/DD', day: '요일' } 형태의 객체
- */
+// 아카이브 날짜를 월/일과 요일로 나눈다.
 export function formatDateDay(isoString: string): {
   date: string;
   day: string;

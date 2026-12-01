@@ -41,6 +41,7 @@ import * as S from "../FriendGroup.styles";
 import { isValidFriend, isValidGroup } from "../friendGroupListEntries";
 import { useFriendGroupSearch } from "../hooks/useFriendGroupSearch";
 
+// 친구·그룹을 검색하고 보낸 요청과 받은 요청을 처리한다.
 export default function FriendGroupAdd() {
   const navigate = useNavigate();
   const { state } = useLocation();

@@ -12,7 +12,7 @@ interface SearchProps extends Omit<ComponentPropsWithRef<"input">, "children"> {
   onClear?: () => void;
 }
 
-/** 입력 이름·설명을 연결하고 검색어를 지운 뒤 입력으로 초점을 돌려준다. */
+// 검색 입력에 이름과 설명을 연결하고 검색어를 지운 뒤 초점을 되돌린다.
 export default function Search({
   label,
   desc,

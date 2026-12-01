@@ -1,6 +1,7 @@
 import type { ArchiveFeed } from "@/types/archiveFeed.type";
 import type { MyQuote } from "@/types/feed.type";
 
+// 내 명언을 날짜 피드에서 우선 찾고 필요하면 같은 명언 ID로 아카이브를 조회한다.
 export function resolveOwnQuote(
   dailyQuotes: MyQuote[] | undefined,
   archivedQuotes: ArchiveFeed[] | undefined,

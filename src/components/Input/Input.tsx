@@ -6,7 +6,7 @@ interface InputProps extends ComponentPropsWithRef<"input"> {
   hideSpin?: boolean;
 }
 
-/** 기본 입력 속성, 접근성 속성, ref를 실제 input에 전달한다. */
+// 입력 속성과 접근성 이름, ref를 실제 입력 요소에 전달한다.
 export default function Input({ hideSpin, ...props }: InputProps) {
   return <S.Input {...props} $hideSpin={hideSpin} />;
 }

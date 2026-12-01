@@ -16,7 +16,7 @@ import type { ArchiveFeed } from "@/types/archiveFeed.type";
 const mutationKey = ["archive-bookmark"];
 const getQuoteId = (feed: ArchiveFeed) => feed.quoteId ?? feed.id;
 
-/** 아카이브 응답에 없는 북마크 상태를 북마크 목록의 명언 ID로 확인한다. */
+// 선택한 월의 북마크 조회와 카드별 추가·해제 상태를 연결한다.
 export function useArchiveBookmarks(month?: string) {
   const queryClient = useQueryClient();
   const bookmarks = useBookmarkedArchivesQuery(month);
@@ -64,6 +64,7 @@ export function useArchiveBookmarks(month?: string) {
     onError: () => setToastMessage("북마크 처리에 실패했습니다."),
   });
 
+  // 조회가 끝난 유효한 명언에만 북마크 동작을 제공한다.
   const getBookmarkProps = (feed: ArchiveFeed) => {
     const quoteId = getQuoteId(feed);
     const isBookmarked = bookmarks.data?.some(

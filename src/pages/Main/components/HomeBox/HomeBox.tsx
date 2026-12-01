@@ -26,6 +26,7 @@ interface HomeBoxProps {
   onEditTags?: () => void;
 }
 
+// 홈과 태그 수정에서 내 명언을 표시하며 호출자가 전달한 동작을 연결한다.
 export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxProps) {
   const navigate = useNavigate();
   const tagButtonRef = useRef<HTMLButtonElement>(null);

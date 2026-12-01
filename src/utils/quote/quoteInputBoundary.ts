@@ -1,6 +1,6 @@
 import { countCodePoints, sliceCodePoints } from "../codePoint";
 
-/** 선택 영역 위치는 UTF-16 단위, 입력 가능 글자 수는 코드포인트 단위로 계산한다. */
+// 선택 범위는 UTF-16 위치로 읽고 새로 넣을 텍스트는 코드포인트 수로 제한한다.
 export function fitQuoteInsertion(value: string, start: number, end: number, text: string, limit: number) {
   const before = value.slice(0, start);
   const after = value.slice(end);
@@ -9,7 +9,7 @@ export function fitQuoteInsertion(value: string, start: number, end: number, tex
   return { value: before + insertion + after, caret: before.length + insertion.length };
 }
 
-/** 네이티브 beforeinput 이벤트로 입력 종류와 사전 취소 가능 여부를 확인한다. */
+// 조합 여부를 확인할 수 있는 입력 이벤트와 붙여넣기에 글자 수 제한을 연결한다.
 export function bindQuoteInputBoundary(
   field: HTMLTextAreaElement,
   onChange: (value: string) => void,

@@ -15,7 +15,7 @@ interface DialogEntry {
 const activeDialogs: DialogEntry[] = [];
 let bodyOverflowBeforeDialog = "";
 
-/** 네이티브 모달의 초점·중첩·스크롤 잠금 수명을 함께 관리한다. */
+// 네이티브 모달의 초점·중첩·페이지 스크롤 잠금을 열림 수명에 맞춰 관리한다.
 export default function useModalDialog(
   isVisible = true,
   { dialogKey, initialFocusRef, restoreFocusFallback = false }: ModalDialogOptions = {}

@@ -18,6 +18,7 @@ type ArchiveQuoteCardProps = {
   onShare?: () => void;
 };
 
+// 아카이브 명언과 해당 카드의 날짜 이동·공유·북마크 동작을 표시한다.
 const ArchiveQuoteCard = forwardRef<HTMLDivElement, ArchiveQuoteCardProps>(
   (
     {

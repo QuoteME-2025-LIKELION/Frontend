@@ -41,6 +41,7 @@ type FriendGroupLocationState = {
   backToPrevious?: boolean;
 } | null;
 
+// 기존 친구와 그룹을 관리하고 검색에서 요청 화면으로 연결한다.
 export default function FriendGroup() {
   const navigate = useNavigate();
   const location = useLocation();

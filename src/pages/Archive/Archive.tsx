@@ -15,6 +15,7 @@ import * as S from "./Archive.styles";
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
+// 빈 주 칸까지 포함하도록 아카이브 달력에 표시할 날짜를 계산한다.
 function getCalendarDates(monthDate: Date) {
   const year = monthDate.getFullYear();
   const month = monthDate.getMonth();
@@ -30,6 +31,7 @@ function getCalendarDates(monthDate: Date) {
   });
 }
 
+// 아카이브 탭과 달력 선택을 브라우저 이력에 연결한다.
 export default function Archive() {
   const selectedMonthRef = useRef<HTMLButtonElement>(null);
   const pickerYearId = useId();
@@ -90,6 +92,7 @@ export default function Archive() {
     closeShareErrorToast,
   } = useImageShare();
 
+  // 날짜별 피드에서 돌아올 수 있도록 선택한 날짜를 현재 이력 항목에 기록한다.
   const handleSelectDate = (date: Date) => {
     if (isFutureArchiveDate(date)) return;
     const nextParams = new URLSearchParams(searchParams);

@@ -14,7 +14,7 @@ type SessionConfig = InternalAxiosRequestConfig & {
   retriedAfterRefresh?: boolean;
 };
 
-/** 쿠키로 재발급하고 기존 요청을 한 번만 재시도한다. */
+// 인증 만료 시 쿠키로 토큰을 재발급하고 원래 요청을 한 번만 재시도한다.
 export function createSessionApi(
   defaults: CreateAxiosDefaults,
   getSession: () => Session
@@ -24,6 +24,7 @@ export function createSessionApi(
   const refreshApi = axios.create({ ...defaults, timeout: defaults.timeout || 15_000 });
   const refreshes = new Map<number, Promise<void>>();
 
+  // 같은 세션의 동시 인증 오류는 하나의 재발급 요청을 공유한다.
   const refresh = (version: number) => {
     const existing = refreshes.get(version);
     if (existing) return existing;
@@ -58,6 +59,7 @@ export function createSessionApi(
     ) {
       throw new axios.CanceledError("Session changed before retry");
     }
+    // 응답을 받을 때 요청 당시 세션과 토큰을 비교할 수 있도록 보관한다.
     config.sessionVersion = session.version;
     config.sessionToken = session.token;
     if (session.token) config.headers.Authorization = `Bearer ${session.token}`;

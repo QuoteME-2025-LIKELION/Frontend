@@ -41,45 +41,7 @@ interface QuoteFeedProps {
   onBlock?: () => void;
 }
 
-/**
- * 명언 피드 컴포넌트
- * @param props
- * @param props.profileImageUrl 프로필 이미지 URL
- * @param props.authorName 사용자 이름
- * @param props.bio 자기소개
- * @param props.createDate 작성 시간
- * @param props.content 입력한 텍스트 (빈 문자열이면 isSilenced 처리)
- * @param props.tag 태그된 이름들 (배열) (빈 배열이거나 null이면 !isNotTagged 처리)
- * @param props.isSilenced 해당 날짜에 글을 안 올렸을 때 (기본값 false)
- * @param props.isBookmarked 북마크를 누른 상태인지
- * @param props.onBookmark 북마크 토글 함수 (빈 함수가 기본값)
- * @param props.onShare 공유 함수 (빈 함수가 기본값) - isInArchive일 때도 활성화
- * @param props.isMyName 태그 목록에 있는 이름이 내 이름인지 확인하는 함수 (빈 함수가 기본값)
- * @param props.onRequest 태그 요청 함수 (빈 함수가 기본값)
- * @param props.onPoke 콕 찌르기 함수 (빈 함수가 기본값)
- * @param props.onAdd 태그 수정 함수 (빈 함수가 기본값)
- * @param props.isInArchive 아카이브 페이지에 있는지(전체 UI 흰색 됨) (기본값 false)
- * @param props.onArchiveClick 아카이브 페이지에서 피드 클릭 시 함수
- * @param props.year 사용자 생년 (아카이브 페이지에서만 사용)
- * @param props.timeAgo 작성 시간 (예: "2시간 전") - API 명세서 호환용
- * @example
- * <QuoteFeed
- *  profileImageUrl="https://example.com/profile.jpg"
- *  authorName="테스트"
- *  bio="안녕하세요"
- *  createDate="2025-11-27T08:19:00"
- *  content="방귀 뀐 놈이 성낸다"
- *  tag={['듀듀', '무니니']}
- *  onShare={() => {}}
- *  isMyName={(name) => name === '듀듀'}
- *  onRequest={() => {}}
- *  onPoke={() => {}}
- *  onAdd={() => {}}
- *  isInArchive={false}
- *  onArchiveClick={() => {}}
- *  year={2000}
- * />
- */
+// 명언 카드와 사용 가능한 동작을 표시하며 상위 화면에서 카드 요소를 참조할 수 있게 한다.
 const QuoteFeed = forwardRef<HTMLDivElement, QuoteFeedProps>(
   (
     {

@@ -1,6 +1,6 @@
 import type { MyQuote } from "@/types/feed.type";
 
-/** 오래된 작성 알림도 클릭한 오늘을 기준으로 기존 작성/태그 수정 경로에 연결한다. */
+// 작성 알림을 연 시점의 명언 유무로 작성 화면과 태그 수정 화면을 결정한다.
 export function getWritingNotificationDestination(
   quotes: MyQuote[],
   today: string

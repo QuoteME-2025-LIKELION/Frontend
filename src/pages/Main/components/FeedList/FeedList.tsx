@@ -47,6 +47,7 @@ type FeedListProps = {
   emptyMessage?: string | null;
 };
 
+// 홈에서 다른 사람의 명언을 보여주고 그룹 선택과 카드 동작을 관리한다.
 export default function FeedList({
   date,
   otherQuotes,
@@ -431,6 +432,7 @@ export default function FeedList({
   );
 }
 
+// 네이티브 목록 스크롤 위에 움직일 때만 위치 표시를 띄운다.
 function ScrollableFeed({ children }: { children: ReactNode }) {
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -442,6 +444,7 @@ function ScrollableFeed({ children }: { children: ReactNode }) {
     []
   );
 
+  // 현재 스크롤 범위에 맞춰 표시 높이와 위치를 계산하고 마지막 이동 뒤 표시를 숨긴다.
   const showScrollIndicator = (event: UIEvent<HTMLDivElement>) => {
     const { clientHeight, scrollHeight, scrollTop } = event.currentTarget;
     const indicator = indicatorRef.current;
@@ -486,6 +489,7 @@ interface FeedListItemProps {
   onModerate: (kind: "report" | "block", target: ModerationTarget) => void;
 }
 
+// 명언 상태에 맞는 카드 동작과 내 태그 요청 상태를 연결한다.
 function FeedListItem({
   quote,
   index,

@@ -1,3 +1,4 @@
+// 표시용 공백을 정리하고 가능한 단어 경계에서 홈 명언을 두 줄로 나눈다.
 export function splitHomeQuote(content: string): [string, string] {
   const displayText = content.replace(/\s+/gu, " ").trim();
   const points = Array.from(displayText);

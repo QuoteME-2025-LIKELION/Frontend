@@ -26,6 +26,7 @@ import GroupMainSection from "./components/GroupMainSection";
 import GroupSummaryCard from "./components/GroupSummaryCard";
 import * as S from "./Group.styles";
 
+// 그룹 상세를 조회하고 서버에서 확인한 구성원 권한에 따라 관리 동작을 제공한다.
 export default function Group() {
   const { groupId } = useParams();
   const navigate = useNavigate();

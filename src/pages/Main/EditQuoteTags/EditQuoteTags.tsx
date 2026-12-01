@@ -18,6 +18,7 @@ import HomeBox from "../components/HomeBox/HomeBox";
 import NewQuote from "../components/NewQuote/NewQuote";
 import XHeader from "../components/XHeader/XHeader";
 
+// 수정할 내 명언을 찾고 태그 변경 후 진입 경로에 맞춰 복귀한다.
 export default function EditQuoteTags() {
   const navigate = useNavigate();
   const location = useLocation();
