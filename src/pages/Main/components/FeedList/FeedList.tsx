@@ -413,7 +413,7 @@ export default function FeedList({
             )}
           </S.NoFeedText>
           {canAddFriend && (
-            <S.EmptyActionLink to="/friend-group/add">
+            <S.EmptyActionLink to="/friend-group/add" state={{ backToPrevious: true }}>
               친구 추가
             </S.EmptyActionLink>
           )}

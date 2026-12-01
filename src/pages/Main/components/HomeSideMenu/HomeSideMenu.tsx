@@ -150,7 +150,7 @@ export default function HomeSideMenu({
           <S.ToggleBtnBox>
             <S.ToggleBtn
               type="button"
-              onClick={() => navigate("/friend-group")}
+              onClick={() => navigate("/friend-group", { state: { backToPrevious: true } })}
             >
               친구 및 그룹
             </S.ToggleBtn>

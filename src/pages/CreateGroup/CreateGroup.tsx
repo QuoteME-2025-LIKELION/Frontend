@@ -334,7 +334,9 @@ export default function CreateGroup() {
             onInviteFriend={handleInviteFriend}
             onCancelPendingInvite={handleCancelPendingInvite}
             onMoveStep={setStep}
-            onMoveToFriendGroup={() => navigate("/friend-group/add")}
+            onMoveToFriendGroup={() =>
+              navigate("/friend-group/add", { state: { backToPrevious: true } })
+            }
             onCreateGroup={handleRequestCreateGroup}
           />
         </S.Content>

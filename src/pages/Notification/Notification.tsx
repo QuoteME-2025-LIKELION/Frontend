@@ -95,18 +95,18 @@ export default function Notification() {
           break;
         case "GROUP_INVITE":
           navigate("/friend-group/add", {
-            state: { returnTo: "/notification" },
+            state: { backToPrevious: true },
           });
           break;
         case "FRIEND_REQUEST":
           navigate("/friend-group/add", {
-            state: { returnTo: "/notification" },
+            state: { backToPrevious: true },
           });
           break;
         case "GROUP_REJECT":
         case "FRIEND_ACCEPTED":
           navigate("/friend-group", {
-            state: { returnTo: "/notification" },
+            state: { backToPrevious: true },
           });
           break;
         case "QUOTE_REMINDER":
