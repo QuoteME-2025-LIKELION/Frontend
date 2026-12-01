@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import PageTitle from "@/components/PageTitle/PageTitle";
-import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useArchivesByDateQuery } from "@/hooks/queries/useArchiveQueries";
 import { useMyGroupsQuery } from "@/hooks/queries/useGroupQueries";
@@ -93,12 +92,7 @@ export default function Home() {
       myTagStatus: detail?.myTagStatus ?? quote.myTagStatus,
     };
   });
-  const isLoading =
-    isQuotesLoading ||
-    isFeedLoading ||
-    isArchivesLoading ||
-    isGroupsLoading ||
-    isProfileLoading;
+  const isLoading = isArchivesLoading || isGroupsLoading || isProfileLoading;
   const profileImage = myProfile?.profileImage;
   const profileNickname = myProfile?.nickname || "사용자";
   const profileIntroduction = myProfile?.introduction || "자기소개가 없습니다.";
@@ -130,7 +124,6 @@ export default function Home() {
   return (
     <S.Container>
       <PageTitle title="홈" heading />
-      {isLoading && <Spinner />}
 
       {/* 아카이브 기능으로 다른 날짜로 이동했을 땐 홈으로 돌아가는 버튼 있는 헤더가 뜨는 게 나을 것 같아서 수정 */}
       {date ? (
@@ -150,14 +143,16 @@ export default function Home() {
       )}
 
       <S.ScrollContent data-page-scroll="">
-        <HomeBox
-          date={date}
-          myQuote={myQuote}
-          onShare={executeShare}
-          onEditTags={() =>
-            navigate("/fix", { state: { date: displayDate, fromFeed: true } })
-          }
-        />
+        {((!isLoading && !isQuotesLoading) || myQuote) && (
+          <HomeBox
+            date={date}
+            myQuote={myQuote}
+            onShare={executeShare}
+            onEditTags={() =>
+              navigate("/fix", { state: { date: displayDate, fromFeed: true } })
+            }
+          />
+        )}
         <FeedList
           date={date}
           otherQuotes={otherQuotes}
@@ -168,7 +163,7 @@ export default function Home() {
           myMemberId={myProfile?.id}
           onSelectGroup={setSelectedGroupId}
           onShare={executeShare}
-          isLoading={isLoading}
+          isLoading={isLoading || isQuotesLoading || isFeedLoading}
           isFeedError={isFeedError || isQuotesError}
           emptyMessage={feedData?.emptyMessage}
         />

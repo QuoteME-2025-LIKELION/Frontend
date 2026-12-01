@@ -5,6 +5,7 @@ import type { QuoteFeedItem, UnwrittenMember } from "@/api/quoteApi";
 import funnelIcon from "@/assets/icons/quote-feed/funnel.svg";
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import QuoteFeed from "@/components/QuoteFeed/QuoteFeed";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { usePokeFriendMutation } from "@/hooks/queries/useFriendQueries";
 import {
@@ -116,8 +117,7 @@ export default function FeedList({
     [bookmarkOverrides, otherQuotes, unwrittenMembers, myMemberId]
   );
 
-  const canCreateGroup =
-    isGroupsReady && !isLoading && !isFeedError && groups.length === 0;
+  const canCreateGroup = isGroupsReady && groups.length === 0;
   const canAddFriend =
     !isLoading &&
     !isFeedError &&
@@ -372,7 +372,11 @@ export default function FeedList({
           </S.FilterMenu>
         )}
       </S.FilterBox>
-      {isFeedError || isLoading ? null : quotes.length > 0 ? (
+      {isLoading && !isFeedError ? (
+        <S.NoFeedbox>
+          <Spinner inline tone="primary" label="피드를 불러오는 중이에요" />
+        </S.NoFeedbox>
+      ) : isFeedError ? null : quotes.length > 0 ? (
         quotes.map((quote, index) => (
           <FeedListItem
             key={
@@ -392,7 +396,7 @@ export default function FeedList({
             onModerate={(kind, target) => setModeration({ kind, target })}
           />
         ))
-      ) : !isLoading ? (
+      ) : (
         <S.NoFeedbox>
           <S.NoFeedText>
             {isNoFriendsMessage ? (
@@ -421,7 +425,7 @@ export default function FeedList({
             </S.NoFeedSubText>
           )}
         </S.NoFeedbox>
-      ) : null}
+      )}
     </S.FeedList>
   );
 }
