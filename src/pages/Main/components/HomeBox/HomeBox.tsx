@@ -6,6 +6,7 @@ import bookmarkFilledIcon from "@/assets/icons/archive/bookmark-filled.svg";
 import bookmarkOutlineIcon from "@/assets/icons/archive/bookmark-outline.svg";
 import shareIcon from "@/assets/icons/archive/share.svg";
 import userIcon from "@/assets/icons/archive/user.svg";
+import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useBookmarkQuoteMutation,
   useUnbookmarkQuoteMutation,
@@ -14,20 +15,23 @@ import { useQuoteImageDownload } from "@/hooks/share/useQuoteImageDownload";
 import type { MyQuote } from "@/types/feed.type";
 import { formatCustomDate } from "@/utils/date/formatCustomDate";
 import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
+import { splitHomeQuote } from "@/utils/quote/splitHomeQuote";
 
 import * as S from "./HomeBox.styles";
 
 interface HomeBoxProps {
   date?: string;
   myQuote: MyQuote | null;
-  onShare?: (shareProcess: () => Promise<void>) => void; // EditQuoteTags에서는 전달 X
+  onShare?: (shareProcess: () => Promise<void>) => void;
+  onEditTags?: () => void;
 }
 
-export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
+export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxProps) {
   const navigate = useNavigate();
   const tagButtonRef = useRef<HTMLButtonElement>(null);
   const tagBoxRef = useRef<HTMLDivElement | null>(null);
   const downloadQuoteImage = useQuoteImageDownload();
+  const [bookmarkToast, setBookmarkToast] = useState("");
   const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
   const [bookmarkOverrides, setBookmarkOverrides] = useState<
     Record<number, boolean>
@@ -54,28 +58,9 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
     key: String(index), nickname,
   }));
   const taggedNicknames = tagMembers.map((tag) => tag.nickname);
-  let line1: string, line2: string;
-
-  // 내 피드 내용이 존재한다면 두 줄로 분리
-  // 존재하지 않는다면 피드 작성하도록 유도
-  if (hasFeed) {
-    if (quoteContent.length <= 10) {
-      [line1, line2] = [quoteContent, ""];
-    } else {
-      const middle = Math.floor(quoteContent.length / 2);
-      const splitPoint = quoteContent.lastIndexOf(" ", middle);
-      if (splitPoint !== -1) {
-        line1 = quoteContent.substring(0, splitPoint);
-        line2 = quoteContent.substring(splitPoint + 1);
-      } else {
-        line1 = quoteContent.substring(0, middle);
-        line2 = quoteContent.substring(middle);
-      }
-    }
-  } else {
-    line1 = "오늘 있었던 일을 바탕으로";
-    line2 = "나만의 명언을 남겨보세요.";
-  }
+  const [line1, line2] = hasFeed
+    ? splitHomeQuote(quoteContent)
+    : ["오늘 있었던 일을 바탕으로", "나만의 명언을 남겨보세요."];
 
   const handleShare = () => {
     const shareProcess = () =>
@@ -109,13 +94,12 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
       } else {
         await bookmarkQuote(quoteId);
       }
+      setBookmarkToast(
+        isBookmarked ? "북마크를 해제했어요." : "북마크에 추가했어요."
+      );
     } catch {
       setBookmarkOverrides((prev) => ({ ...prev, [quoteId]: isBookmarked }));
     }
-  };
-
-  const handleEditTags = () => {
-    navigate("/fix", { state: { date: displayDate } });
   };
 
   const handleTagButtonClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -125,7 +109,8 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
 
   const handleTagEditClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    handleEditTags();
+    setIsTagMenuOpen(false);
+    onEditTags?.();
   };
 
   useEffect(() => {
@@ -152,6 +137,11 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
 
   return (
     <S.Container onClick={() => setIsTagMenuOpen(false)}>
+      <ToastModal
+        isVisible={Boolean(bookmarkToast)}
+        text={bookmarkToast}
+        onClose={() => setBookmarkToast("")}
+      />
       <S.DateBox>
         <S.Month>{month}</S.Month>
         <S.Weekday>{weekday}</S.Weekday>
@@ -160,13 +150,14 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
       {/* 내 피드가 존재한다면 태그 수정 페이지로 이동 */}
       <S.Wrapper
         type="button"
+        disabled={hasFeed && !onEditTags}
         onClick={() => {
           if (hasFeed) {
-            navigate("/fix", { state: { date: displayDate } });
+            onEditTags?.();
             return;
           }
 
-          navigate("/write");
+          navigate("/write", { state: { backToPrevious: true } });
         }}
       >
         <S.Day>{day}</S.Day>
@@ -207,9 +198,11 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
                 {tagMembers.map((tag) => (
                   <S.TagName key={tag.key}>{tag.nickname}</S.TagName>
                 ))}
-                <S.TagEditButton type="button" onClick={handleTagEditClick}>
-                  {taggedNicknames.length > 0 ? "수정하기" : "추가하기"}
-                </S.TagEditButton>
+                {onEditTags && (
+                  <S.TagEditButton type="button" onClick={handleTagEditClick}>
+                    {taggedNicknames.length > 0 ? "수정하기" : "추가하기"}
+                  </S.TagEditButton>
+                )}
               </S.TagMenu>
             )}
           </S.TagBox>
@@ -219,7 +212,7 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
             <>
               <S.AuthorDivider />
               <S.AuthorText>
-                {myQuote.authorNickname}({myQuote.birthYear}~)
+                {myQuote.authorNickname}{myQuote.birthYear && `(${myQuote.birthYear}~)`}
               </S.AuthorText>
             </>
           )}
@@ -237,15 +230,17 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
               alt=""
             />
           </S.IconButton>
-          <S.IconButton
-            type="button"
-            aria-label="공유하기"
-            $hidden={!hasFeed}
-            onClick={handleShare}
-            disabled={!hasFeed}
-          >
-            <img src={shareIcon} alt="" />
-          </S.IconButton>
+          {onShare && (
+            <S.IconButton
+              type="button"
+              aria-label="공유하기"
+              $hidden={!hasFeed}
+              onClick={handleShare}
+              disabled={!hasFeed}
+            >
+              <img src={shareIcon} alt="" />
+            </S.IconButton>
+          )}
         </S.BottomActions>
       </S.Bottom>
     </S.Container>

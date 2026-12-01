@@ -32,7 +32,9 @@ export default function DateHeader({ onToggleMenu, isMenuOpen }: DateHeaderProps
         <S.IconButton
           type="button"
           aria-label="아카이브로 이동"
-          onClick={() => navigate("/archive")}
+          onClick={() =>
+            navigate("/archive", { state: { backToPrevious: true } })
+          }
         >
           <svg
             aria-hidden="true"
@@ -57,7 +59,9 @@ export default function DateHeader({ onToggleMenu, isMenuOpen }: DateHeaderProps
                 ? "알림으로 이동 (읽지 않은 알림 있음)"
                 : "알림으로 이동"
             }
-            onClick={() => navigate("/notification")}
+            onClick={() =>
+              navigate("/notification", { state: { backToPrevious: true } })
+            }
           >
             {hasUnread ? (
               <svg

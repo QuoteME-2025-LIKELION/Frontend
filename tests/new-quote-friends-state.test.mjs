@@ -24,12 +24,13 @@ const styles = names.map(name => `export const ${name} = props => {
 const modules = {
   'react-router-dom': url('export const useNavigate=()=>()=>{};'),
   '@/components/Search/Search': url('export default ()=>null;'),
+  '@/components/Spinner/Spinner': url('export default ({ label }) => globalThis.__quoteFriendsReact.createElement("span", { role: "status" }, label);'),
   '@/components/ToastModal/ToastModal': url('export default props=>props.errorMessage ? globalThis.__quoteFriendsReact.createElement("div", {role:"status"}, props.errorMessage) : null;'),
   '@/hooks/queries/useFriendQueries': url('export const useFriendsQuery=()=>globalThis.__quoteFriendsState;'),
   '@/hooks/queries/useProfileQueries': url('export const useMyProfileQuery=()=>({data:{id:1},isSuccess:true});'),
   '@/hooks/queries/useQuoteQueries': url(`export const useQuoteTagRequestsQuery=()=>globalThis.__quoteRequestsState;
     export const useCreateQuoteMutation=()=>({mutateAsync:async payload=>{globalThis.__quotePublishedPayload=payload;},isPending:false});
-    export const useSaveQuoteTagsMutation=useCreateQuoteMutation;`),
+    export const useSaveQuoteTagsMutation=()=>({mutateAsync:payload=>globalThis.__saveQuoteTags?.(payload),isPending:false});`),
   '@/utils/quote/quoteInput': await utility('quoteInput'),
   '@/utils/quote/quoteTags': await utility('quoteTags'),
   './NewQuote.styles': url(styles),
@@ -39,13 +40,49 @@ for (const path of ['tag-checkbox-checked', 'tag-checkbox-unchecked']) {
 }
 const code = transpile(source).replace(/from "([^"]+)"/g, (_, spec) => `from "${modules[spec] ?? import.meta.resolve(spec)}"`);
 const { default: NewQuote } = await import(url(code));
-function render(friends, mode = 'create', requests = {}, quote = {}) {
+function render(friends, mode = 'create', requests = {}, quote = {}, props = {}) {
   globalThis.__quoteFriendsState = { isSuccess: false, isError: false, isFetching: false, refetch: async () => {}, ...friends };
   globalThis.__quoteRequestsState = { data: [], isSuccess: true, ...requests };
   globalThis.__quoteFriendsButtons = [];
-  return renderToStaticMarkup(React.createElement(NewQuote, { mode, quote: { id: 1, content: '정상 명언', tags: [], ...quote } }));
+  return renderToStaticMarkup(React.createElement(NewQuote, { mode, quote: { id: 1, content: '정상 명언', tags: [], ...quote }, ...props }));
 }
 const submit = () => globalThis.__quoteFriendsButtons.find(button => ['게시하기', '수정하기'].includes(button.children));
+
+test('tag editing returns to the parent flow only after a successful save', async () => {
+  const events = [];
+  const onSaved = () => events.push('returned');
+  render({ data: [], isSuccess: true }, 'fix', {}, {}, { onSaved });
+  globalThis.__saveQuoteTags = async () => {
+    events.push('failed');
+    throw new Error('save failed');
+  };
+  await submit().onClick();
+  assert.deepEqual(events, ['failed']);
+
+  globalThis.__saveQuoteTags = async () => events.push('saved');
+  await submit().onClick();
+  assert.deepEqual(events, ['failed', 'saved', 'returned']);
+});
+
+test('tag editing blocks duplicate requests until the current save settles', async () => {
+  let finish;
+  let calls = 0;
+  const states = [];
+  globalThis.__saveQuoteTags = () => {
+    calls++;
+    return new Promise(resolve => { finish = resolve; });
+  };
+  render({ data: [], isSuccess: true }, 'fix', {}, {}, {
+    onSubmittingChange: (pending) => states.push(pending),
+  });
+  const save = submit().onClick();
+  await submit().onClick();
+  assert.equal(calls, 1);
+  assert.deepEqual(states, [true]);
+  finish();
+  await save;
+  assert.deepEqual(states, [true, false]);
+});
 
 test('friend lookup failure announces a toast without exposing a retry button or a false empty state', () => {
   const html = render({ isError: true });
@@ -68,11 +105,35 @@ test('loading does not look empty; successful empty refetch allows untagged publ
 test('tag editing also recovers friend errors and still waits for tag requests', () => {
   render({ isError: true }, 'fix');
   assert.equal(submit().disabled, true);
-  const pending = render({ data: [], isSuccess: true }, 'fix', { isSuccess: false });
-  assert.doesNotMatch(pending, /태그할 수 있는 친구가 없어요/);
+  const friends = { data: [{ id: 2, nickname: '일반 친구' }], isSuccess: true };
+  const pending = render(friends, 'fix', { isSuccess: false });
+  assert.match(pending, /친구 목록을 불러오는 중/);
+  assert.doesNotMatch(pending, /일반 친구|태그할 수 있는 친구가 없어요/);
+  assert.equal(submit().disabled, true);
+
+  const failed = render(friends, 'fix', { isSuccess: false, isError: true });
+  assert.match(failed, /태그 정보를 불러오지 못했어요/);
+  assert.doesNotMatch(failed, /일반 친구|친구 목록을 불러오는 중/);
   assert.equal(submit().disabled, true);
   render({ data: [], isSuccess: true }, 'fix');
   assert.equal(submit().disabled, false);
+});
+
+test('tag editing starts with the request list and omits the tabs without requests', () => {
+  const friends = {
+    data: [
+      { id: 2, nickname: '일반 친구' },
+      { id: 3, nickname: '요청 친구', introduction: '요청 친구의 소개' },
+    ],
+    isSuccess: true,
+  };
+  const html = render(friends, 'fix', { data: [{ requesterId: 3 }] });
+  assert.match(html, /role="group">.*>친구<.*>태그 요청</);
+  assert.match(html, /요청 친구의 소개/);
+  assert.doesNotMatch(html, /일반 친구|태그 요청을 보낸 분이에요/);
+  const withoutRequests = render(friends, 'fix');
+  assert.match(withoutRequests, /일반 친구/);
+  assert.doesNotMatch(withoutRequests, /role="group"/);
 });
 
 

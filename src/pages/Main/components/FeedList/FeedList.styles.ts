@@ -4,6 +4,43 @@ import { Link } from "react-router-dom";
 import { shortViewport } from "@/styles/responsive";
 import theme from "@/styles/theme";
 
+export const FeedViewport = styled.div`
+  position: relative;
+  width: 100%;
+  max-width: 393px;
+  height: 100%;
+  min-height: 0;
+
+  ${shortViewport} {
+    height: auto;
+    flex: 0 0 auto;
+  }
+`;
+
+export const ScrollIndicator = styled.span`
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  width: 3px;
+  border-radius: 999px;
+  background: ${theme.colors["grey-400"]};
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+
+  &[data-visible] {
+    opacity: 1;
+  }
+
+  ${shortViewport} {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
 export const FeedList = styled.div`
   width: 100%;
   position: relative;
@@ -14,6 +51,10 @@ export const FeedList = styled.div`
   background-color: ${theme.colors.secondary};
   height: 100%;
   overflow-y: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
   gap: 1.25rem;
 
   /* 명언 이미지 저장을 감안해 각 Feed에 padding 추가 */
@@ -59,10 +100,12 @@ export const FilterMenu = styled.div`
   top: 1.75rem;
   left: 0;
   width: 8.25rem;
+  max-height: 16.5rem;
   border-radius: 4px;
   background-color: ${theme.colors.white};
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 `;
 
 export const FilterOption = styled.button<{ $active: boolean }>`
@@ -78,7 +121,7 @@ export const FilterOption = styled.button<{ $active: boolean }>`
   text-align: center;
   cursor: pointer;
 
-  &:last-of-type {
+  &:last-child {
     border-bottom: 0;
   }
 `;
@@ -87,11 +130,12 @@ export const NoFeedText = styled.div`
   width: 100%;
   padding: 0 0 0.75rem;
   text-align: center;
-  font-size: 1rem;
-  line-height: 1.8;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
   ${theme.fonts.batang}
-  color: ${theme.colors.territory};
-  letter-spacing: -0.28px;
+  color: ${theme.colors["grey-400"]};
+  font-weight: 700;
+  letter-spacing: -0.36px;
 `;
 
 export const NoFeedbox = styled.div`

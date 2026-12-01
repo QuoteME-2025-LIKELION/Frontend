@@ -3,6 +3,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 
 import type { AiUsageResponse } from "@/api/quoteApi";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { quoteQueryKeys, useQuoteSummaryQuery } from "@/hooks/queries/useQuoteQueries";
 import theme from "@/styles/theme";
@@ -38,11 +39,14 @@ export default function RecommendList({
     isFetching,
     refetch,
   } = useQuoteSummaryQuery(content, aiRequestState === "available");
-  const recommendationTexts = summaryData?.summaries?.length
-    ? summaryData.summaries
-    : summaryData?.summary
-      ? [summaryData.summary]
-      : [];
+  const recommendationTexts =
+    isFetching
+      ? []
+      : summaryData?.summaries?.length
+        ? summaryData.summaries
+        : summaryData?.summary
+          ? [summaryData.summary]
+          : [];
   const quotes = recommendationTexts.map((text, index) => ({
     id: index + 1,
     text,
@@ -108,9 +112,7 @@ export default function RecommendList({
           <S.UsageText aria-live="polite">{usageText}</S.UsageText>
         </S.RefreshButton>
         {isFetching && (
-          <S.StatusText role="status">
-            AI 추천을 불러오는 중입니다.
-          </S.StatusText>
+          <Spinner inline tone="primary" label="AI 추천을 불러오는 중입니다." />
         )}
         {isError && !isFetching && (
           <S.StatusText role="alert">{errorMessage}</S.StatusText>
@@ -124,7 +126,7 @@ export default function RecommendList({
         />
         {summaryData && !isFetching && !isError && quotes.length === 0 && (
           <S.StatusText role="status">
-            추천 결과가 없어요. 사용 횟수는 차감되지 않았으니 다시 시도해 주세요.
+            추천 결과가 없어요. 횟수는 차감되지 않았어요.
           </S.StatusText>
         )}
         {quotes.map((q) => (

@@ -1,11 +1,12 @@
 import axios from "axios";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
 import Search from "@/components/Search/Search";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useAcceptFriendRequestMutation,
@@ -60,6 +61,7 @@ const isValidGroup = (data: unknown): data is Group => {
 
 export default function FriendGroupAdd() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [rejectionTarget, setRejectionTarget] = useState<{
     kind: "friend" | "group";
     requestId: number;
@@ -76,7 +78,7 @@ export default function FriendGroupAdd() {
     number | null
   >(null);
   const [keyword, setKeyword] = useState("");
-  const debouncedKeyword = useDebounce<string>(keyword, 500);
+  const debouncedKeyword = useDebounce<string>(keyword.trim(), 500);
   const [pendingFriendRequestId, setPendingFriendRequestId] = useState<
     number | null
   >(null);
@@ -96,18 +98,25 @@ export default function FriendGroupAdd() {
 
   const { data: groups = [] } = useMyGroupsQuery();
   const { data: friends = [] } = useFriendsQuery();
-  const { data: friendRequests = [] } = useFriendRequestsQuery(!keyword);
-  const { data: groupInvitations = [] } = useGroupInvitationsQuery(!keyword);
+  const { data: friendRequests = [] } = useFriendRequestsQuery(!keyword.trim());
+  const { data: groupInvitations = [] } = useGroupInvitationsQuery(!keyword.trim());
   const { data: sentGroupRequests = [] } = useGroupSentJoinRequestsQuery();
   const {
     mutateAsync: cancelGroupJoinRequest,
     isPending: groupCancellationPending,
   } = useCancelGroupJoinRequestMutation();
   const groupCancellationLock = useRef(false);
-  const { data: searchResult } = useFriendSearchQuery(
-    debouncedKeyword,
-    Boolean(debouncedKeyword)
-  );
+  const searchTerm = keyword.trim();
+  const isCurrentSearch = Boolean(searchTerm) && searchTerm === debouncedKeyword;
+  const {
+    data: searchResult,
+    isLoading: isSearchLoading,
+    isError: isSearchError,
+  } = useFriendSearchQuery(debouncedKeyword, isCurrentSearch);
+  const showSearchSpinner =
+    Boolean(searchTerm) && (!isCurrentSearch || isSearchLoading);
+  const showSearchError = isCurrentSearch && isSearchError;
+  const searchFailed = showSearchError && searchResult === undefined;
   const { mutateAsync: cancelFriendRequest } = useCancelFriendRequestMutation();
   const { mutateAsync: requestFriend } = useRequestFriendMutation();
   const { mutateAsync: acceptFriendRequest } = useAcceptFriendRequestMutation();
@@ -169,7 +178,7 @@ export default function FriendGroupAdd() {
 
   const handleOpenGroup = useCallback(
     (groupId: number) => {
-      navigate(`/group/${groupId}`);
+      navigate(`/group/${groupId}`, { state: { backToPrevious: true } });
     },
     [navigate]
   );
@@ -460,7 +469,14 @@ export default function FriendGroupAdd() {
           showXBtn={false}
           title="친구 및 그룹 추가"
           backgroundColor="secondary"
-          onClickBackBtn={() => navigate("/friend-group")}
+          onClickBackBtn={() => {
+            if (state?.backToPrevious === true) navigate(-1);
+            else navigate("/friend-group", { replace: true });
+          }}
+        />
+        <ToastModal
+          errorMessage={showSearchError ? "검색 결과를 불러오지 못했어요." : ""}
+          showOverlay={false}
         />
         <S.Content>
           <Search
@@ -470,10 +486,12 @@ export default function FriendGroupAdd() {
             onChange={(e) => setKeyword(e.target.value)}
             onClear={() => setKeyword("")}
           />
-          {keyword ? (
+          {showSearchSpinner ? (
+            <Spinner inline tone="primary" label="검색 결과를 불러오는 중이에요" />
+          ) : searchFailed ? null : searchTerm ? (
             <>
               <GroupListSection
-                keyword={keyword}
+                keyword={searchTerm}
                 groups={[]}
                 searchGroups={searchResultGroups}
                 myGroupIdSet={myGroupIdSet}
@@ -483,7 +501,7 @@ export default function FriendGroupAdd() {
                 showManagementButtons={false}
               />
               <FriendListSection
-                keyword={keyword}
+                keyword={searchTerm}
                 friends={[]}
                 searchMembers={searchResultMembers}
                 friendIdSet={friendIdSet}

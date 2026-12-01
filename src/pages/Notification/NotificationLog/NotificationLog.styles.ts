@@ -4,7 +4,7 @@ import theme from "@/styles/theme";
 
 export const Container = styled.button`
   display: grid;
-  grid-template-columns: 2.75rem 1fr;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
   align-items: start;
   width: 100%;
   background-color: transparent;
@@ -19,7 +19,7 @@ export const Wrapper = styled.div`
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  height: 100%;
+  min-height: 2.75rem;
   gap: 0.75rem; /* 12px */
   overflow: hidden;
 `;
@@ -33,6 +33,7 @@ export const TextBox = styled.div`
   flex-grow: 1;
   flex-shrink: 1;
   min-width: 0;
+  padding-inline: 0.125rem;
 
   ${theme.fonts.pretendard}
   color: ${theme.colors.black};
@@ -77,15 +78,15 @@ export const Category = styled.span`
 `;
 
 export const Message = styled.div`
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
   max-width: 100%;
   line-height: 1.35;
 `;
 
 export const Timestamp = styled.div`
   flex-shrink: 0;
+  white-space: nowrap;
   ${theme.fonts.pretendard}
   color: ${theme.colors.territory};
   font-size: 0.8125rem; /* 13px */

@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import tagCheckboxCheckedIcon from "@/assets/icons/quote-feed/tag-checkbox-checked.svg";
 import tagCheckboxUncheckedIcon from "@/assets/icons/quote-feed/tag-checkbox-unchecked.svg";
+import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
 import ToastModal from "@/components/ToastModal/ToastModal";
@@ -20,10 +21,13 @@ const DELETE_REASONS = [
 
 export default function AccountDelete() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { mutateAsync: deleteAccount, isPending } = useDeleteAccountMutation();
   const [selectedReasons, setSelectedReasons] = useState<string[]>([]);
   const [otherReason, setOtherReason] = useState("");
   const [toastMessage, setToastMessage] = useState("");
+  const [showConfirm, setShowConfirm] = useState(false);
+  const deleting = useRef(false);
   const isOtherSelected = selectedReasons.includes("기타");
   const canDelete =
     selectedReasons.length > 0 &&
@@ -39,8 +43,9 @@ export default function AccountDelete() {
   };
 
   const handleDelete = async () => {
-    if (!canDelete) return;
+    if (!canDelete || deleting.current) return;
 
+    deleting.current = true;
     try {
       await deleteAccount({
         selectedReasons,
@@ -50,6 +55,9 @@ export default function AccountDelete() {
     } catch (e) {
       console.error("계정 삭제 실패", e);
       setToastMessage("계정 삭제에 실패했습니다.");
+    } finally {
+      deleting.current = false;
+      setShowConfirm(false);
     }
   };
 
@@ -66,12 +74,31 @@ export default function AccountDelete() {
             variant="snackbar"
           />
         )}
+        {showConfirm && (
+          <ConfirmModal
+            question="계정을 삭제할까요?"
+            description="삭제한 계정은 복구할 수 없어요."
+            cancelText="돌아가기"
+            confirmText={isPending ? "계정 삭제 중…" : "계정 삭제"}
+            confirmColor="danger"
+            busy={isPending}
+            keepOpenOnConfirm
+            onClose={() => {
+              if (!deleting.current) setShowConfirm(false);
+            }}
+            onConfirm={handleDelete}
+          />
+        )}
         <Header
           showBackBtn={true}
           showXBtn={false}
           title="계정 관리"
           backgroundColor="secondary"
-          onClickBackBtn={() => navigate("/account-setting")}
+          onClickBackBtn={() => {
+            if (deleting.current) return;
+            if (state?.backToPrevious === true) navigate(-1);
+            else navigate("/account-setting", { replace: true });
+          }}
         />
         <S.Content>
           <S.Title>
@@ -91,6 +118,7 @@ export default function AccountDelete() {
               <S.ReasonRow
                 key={reason}
                 type="button"
+                disabled={isPending}
                 aria-pressed={selectedReasons.includes(reason)}
                 onClick={() => toggleReason(reason)}
               >
@@ -112,6 +140,7 @@ export default function AccountDelete() {
             <S.OtherInput
               aria-label="기타 탈퇴 사유"
               value={otherReason}
+              disabled={isPending}
               onChange={(event) => setOtherReason(event.target.value)}
               placeholder="탈퇴 사유를 작성해 주세요"
             />
@@ -120,7 +149,7 @@ export default function AccountDelete() {
         <S.DeleteButton
           type="button"
           disabled={!canDelete}
-          onClick={handleDelete}
+          onClick={() => setShowConfirm(true)}
         >
           계정 삭제
         </S.DeleteButton>

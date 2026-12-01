@@ -16,11 +16,11 @@ const friends=url(`export const useFriendsQuery=()=>({data:globalThis.__inviteHa
 const source=await readFile(new URL('../src/pages/Group/pages/Invite/Invite.tsx',import.meta.url),'utf8');
 let code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
 const mappings={react, 'react/jsx-runtime':import.meta.resolve('react/jsx-runtime'), axios:import.meta.resolve('axios'), './Invite.styles':styles,
- 'react-router-dom':url(`export const useParams=()=>({groupId:'1'});export const useNavigate=()=>path=>globalThis.__inviteHarness.paths.push(path);`),
+ 'react-router-dom':url(`export const useParams=()=>({groupId:'1'});export const useLocation=()=>({state:globalThis.__inviteHarness.locationState});export const useNavigate=()=>path=>globalThis.__inviteHarness.paths.push(path);`),
  '@/hooks/queries/useFriendQueries':friends, '@/hooks/queries/useGroupQueries':queries,
  '@/hooks/ui/useDebounce':url('export default value=>value;'),
 };
-for(const name of ['ConfirmModal','Header','PageTitle','Search','ToastModal','UserListItem']) mappings[`@/components/${name}/${name}`]=url(`export default '${name}';`);
+for(const name of ['ConfirmModal','Header','PageTitle','Search','Spinner','ToastModal','UserListItem']) mappings[`@/components/${name}/${name}`]=url(`export default '${name}';`);
 for(const [from,to] of Object.entries(mappings))code=code.replaceAll(`"${from}"`,JSON.stringify(to));
 const Invite=(await import(url(code))).default;
 function nodes(tree){if(tree==null||typeof tree!=='object')return [];if(Array.isArray(tree))return tree.flatMap(nodes);return [tree,...nodes(tree.props?.children)];}
@@ -50,8 +50,15 @@ test('invite confirmation locks duplicate actions and cancellation returns recip
  let tree=h.render();items(tree)[0].props.actionButton.onClick();assert.deepEqual(h.calls,[]);
  tree=h.render();const modal=tree.find(n=>n.type==='ConfirmModal');const pending=modal.props.onConfirm();
  await modal.props.onConfirm();tree=h.render();assert.ok(items(tree).every(n=>n.props.actionButton.disabled));
+ assert.equal(tree.find(n=>n.type==='ConfirmModal').props.confirmText,'초대 중…');
+ assert.equal(tree.find(n=>n.type==='ConfirmModal').props.busy,true);
+ h.locationState={backToPrevious:true};
+ h.render().find(n=>n.type==='Header').props.onClickXBtn();
+ assert.deepEqual(h.paths,[]);
  tree.find(n=>n.type==='ConfirmModal').props.onClose();assert.ok(h.render().some(n=>n.type==='ConfirmModal'));
  await release();await pending;tree=h.render();assert.equal(h.calls.length,1);
+ tree.find(n=>n.type==='Header').props.onClickXBtn();
+ assert.deepEqual(h.paths,[-1]);
  assert.ok(tree.some(n=>n.type==='ToastModal'&&n.props.text==='초대 요청을 보냈어요'));
  items(tree).find(n=>n.props.friend.id===6).props.actionButton.onClick();await settle();tree=h.render();
  assert.deepEqual(h.calls,[['invite',{groupId:'1',friendId:6}],['cancel',{groupId:'1',requestId:202}]]);

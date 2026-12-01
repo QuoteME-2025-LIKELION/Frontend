@@ -25,7 +25,7 @@ export function useConfirmNavigationToDate() {
       return;
     }
 
-    navigate(`/home/${selectedDate}`);
+    navigate(`/home/${selectedDate}`, { state: { backToPrevious: true } });
     closeDateNavigationConfirm();
   }, [closeDateNavigationConfirm, navigate, selectedDate]);
 

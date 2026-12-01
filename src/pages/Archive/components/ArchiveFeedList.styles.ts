@@ -29,3 +29,7 @@ export const EmptyMessage = styled.p`
   letter-spacing: -0.32px;
   text-align: center;
 `;
+
+export const Loading = styled.div`
+  margin-top: 8rem;
+`;

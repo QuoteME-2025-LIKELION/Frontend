@@ -78,5 +78,11 @@ test('actual transport separates multipart image and setup JSON contracts', asyn
   assert.equal(calls[0][1].get('image').name, 'profile.png');
   assert.deepEqual(JSON.parse(await calls[0][1].get('data').text()), { nickname: '이름', introduction: '소개' });
   assert.deepEqual(calls[1], ['/api/profile/setup', { ...payload, birthYear: '1995' }]);
+  await profileApi.updateSettingsProfile({ nickname: '이름', introduction: '소개', profileImage: '' });
+  assert.equal(calls[2][0], '/api/profile');
+  assert.equal(calls[2][1].has('image'), false);
+  assert.deepEqual(JSON.parse(await calls[2][1].get('data').text()), {
+    nickname: '이름', introduction: '소개', profileImage: '',
+  });
   delete globalThis.__signupProfileTransport;
 });

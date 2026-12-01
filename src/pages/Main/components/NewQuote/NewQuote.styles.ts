@@ -200,6 +200,26 @@ export const TagRequestListTitle = styled.div`
   letter-spacing: -0.36px;
 `;
 
+export const TagTabs = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+`;
+
+export const TagTab = styled.button`
+  min-height: 2.75rem;
+  padding: 0;
+  cursor: pointer;
+  ${theme.fonts.batang}
+  font-size: 1rem;
+  font-weight: 700;
+  color: ${theme.colors["grey-400"]};
+
+  &[aria-pressed="true"] {
+    color: ${theme.colors["grey-950"]};
+  }
+`;
+
 export const TagList = styled.div`
   width: 100%;
   margin-top: 0.5rem;

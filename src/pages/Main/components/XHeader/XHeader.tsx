@@ -6,11 +6,13 @@ import * as S from "./XHeader.styles";
 
 interface XHeaderProps {
   showHomeButton?: boolean;
+  disabled?: boolean;
   onClose?: () => void;
 }
 
 export default function XHeader({
   showHomeButton = true,
+  disabled = false,
   onClose,
 }: XHeaderProps) {
   const navigate = useNavigate();
@@ -23,6 +25,7 @@ export default function XHeader({
           <S.IconButton
             type="button"
             aria-label={onClose ? "이전 화면으로 돌아가기" : "홈으로 돌아가기"}
+            disabled={disabled}
             onClick={handleClose}
           >
             <svg
@@ -45,7 +48,7 @@ export default function XHeader({
           </S.IconButton>
         )}
         <S.IconBox>
-          <S.IconButton type="button" aria-label="닫기" onClick={handleClose}>
+          <S.IconButton type="button" aria-label="닫기" disabled={disabled} onClick={handleClose}>
             <svg
               aria-hidden="true"
               focusable="false"

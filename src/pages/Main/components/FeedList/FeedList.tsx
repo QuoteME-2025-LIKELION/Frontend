@@ -1,10 +1,12 @@
 import axios from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode, UIEvent } from "react";
 
 import type { QuoteFeedItem, UnwrittenMember } from "@/api/quoteApi";
 import funnelIcon from "@/assets/icons/quote-feed/funnel.svg";
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import QuoteFeed from "@/components/QuoteFeed/QuoteFeed";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { usePokeFriendMutation } from "@/hooks/queries/useFriendQueries";
 import {
@@ -71,7 +73,9 @@ export default function FeedList({
   const [pendingBookmarkIds, setPendingBookmarkIds] = useState<
     Record<number, boolean>
   >({});
-  const { mutateAsync: requestQuoteTag } = useRequestQuoteTagMutation();
+  const { mutateAsync: requestQuoteTag, isPending: isTagRequestPending } =
+    useRequestQuoteTagMutation();
+  const tagRequestInFlight = useRef(false);
   const { mutateAsync: bookmarkQuote } = useBookmarkQuoteMutation();
   const { mutateAsync: unbookmarkQuote } = useUnbookmarkQuoteMutation();
   const { mutateAsync: pokeFriend } = usePokeFriendMutation();
@@ -114,8 +118,7 @@ export default function FeedList({
     [bookmarkOverrides, otherQuotes, unwrittenMembers, myMemberId]
   );
 
-  const canCreateGroup =
-    isGroupsReady && !isLoading && !isFeedError && groups.length === 0;
+  const canCreateGroup = isGroupsReady && groups.length === 0;
   const canAddFriend =
     !isLoading &&
     !isFeedError &&
@@ -132,14 +135,16 @@ export default function FeedList({
   };
 
   const closeTagRequestConfirm = () => {
+    if (tagRequestInFlight.current) return;
     setTagRequestQuoteId(null);
   };
 
   const handleRequest = async () => {
-    if (tagRequestQuoteId === null) {
+    if (tagRequestQuoteId === null || tagRequestInFlight.current) {
       return;
     }
 
+    tagRequestInFlight.current = true;
     try {
       await requestQuoteTag(tagRequestQuoteId);
       setToastMessage("태그가 요청되었습니다.");
@@ -156,6 +161,7 @@ export default function FeedList({
         setToastMessage("태그 요청에 실패했습니다.");
       }
     } finally {
+      tagRequestInFlight.current = false;
       closeTagRequestConfirm();
     }
   };
@@ -176,7 +182,7 @@ export default function FeedList({
           delete next[quoteId];
           return next;
         });
-        setToastMessage("북마크가 해제되었습니다.");
+        setToastMessage("북마크를 해제했어요.");
       } else {
         await bookmarkQuote(quoteId);
         setBookmarkOverrides((prev) => {
@@ -184,7 +190,7 @@ export default function FeedList({
           delete next[quoteId];
           return next;
         });
-        setToastMessage("북마크에 추가되었습니다.");
+        setToastMessage("북마크에 추가했어요.");
       }
     } catch (err) {
       setBookmarkOverrides((prev) => ({ ...prev, [quoteId]: isBookmarked }));
@@ -250,7 +256,7 @@ export default function FeedList({
   }, [isFilterOpen]);
 
   return (
-    <S.FeedList>
+    <ScrollableFeed>
       <ToastModal
         isVisible={Boolean(toastMessage)}
         text={toastMessage}
@@ -266,7 +272,9 @@ export default function FeedList({
             "태그를 요청할까요?",
           ]}
           cancelText="취소"
-          confirmText="요청하기"
+          confirmText={isTagRequestPending ? "요청 중…" : "요청하기"}
+          busy={isTagRequestPending}
+          keepOpenOnConfirm
           confirmColor="primary"
           onClose={closeTagRequestConfirm}
           onConfirm={handleRequest}
@@ -289,8 +297,8 @@ export default function FeedList({
       )}
       {moderation?.kind === "block" && (
         <ConfirmModal
-          question={`${moderation.target.nickname}님을 차단하시겠어요?`}
-          description="차단하면 친구 관계가 해제되며, 차단 목록은 계정 관리에서 확인할 수 있습니다"
+          question={`${moderation.target.nickname}님을\n차단하시겠어요?`}
+          description={"차단하면 친구 관계가 해제되며,\n차단 목록은 계정 관리에서 확인할 수 있습니다"}
           cancelText="돌아가기"
           confirmText="차단"
           confirmColor="danger"
@@ -358,14 +366,18 @@ export default function FeedList({
               </S.FilterOption>
             ))}
             {canCreateGroup && (
-              <S.FilterCreateLink to="/create-group">
+              <S.FilterCreateLink to="/create-group" state={{ backToPrevious: true }}>
                 그룹 만들기
               </S.FilterCreateLink>
             )}
           </S.FilterMenu>
         )}
       </S.FilterBox>
-      {isFeedError || isLoading ? null : quotes.length > 0 ? (
+      {isLoading && !isFeedError ? (
+        <S.NoFeedbox>
+          <Spinner inline tone="primary" label="피드를 불러오는 중이에요" />
+        </S.NoFeedbox>
+      ) : isFeedError ? null : quotes.length > 0 ? (
         quotes.map((quote, index) => (
           <FeedListItem
             key={
@@ -385,7 +397,7 @@ export default function FeedList({
             onModerate={(kind, target) => setModeration({ kind, target })}
           />
         ))
-      ) : !isLoading ? (
+      ) : (
         <S.NoFeedbox>
           <S.NoFeedText>
             {isNoFriendsMessage ? (
@@ -402,7 +414,7 @@ export default function FeedList({
             )}
           </S.NoFeedText>
           {canAddFriend && (
-            <S.EmptyActionLink to="/friend-group/add">
+            <S.EmptyActionLink to="/friend-group/add" state={{ backToPrevious: true }}>
               친구 추가
             </S.EmptyActionLink>
           )}
@@ -414,8 +426,50 @@ export default function FeedList({
             </S.NoFeedSubText>
           )}
         </S.NoFeedbox>
-      ) : null}
-    </S.FeedList>
+      )}
+    </ScrollableFeed>
+  );
+}
+
+function ScrollableFeed({ children }: { children: ReactNode }) {
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (hideTimer.current !== null) clearTimeout(hideTimer.current);
+    },
+    []
+  );
+
+  const showScrollIndicator = (event: UIEvent<HTMLDivElement>) => {
+    const { clientHeight, scrollHeight, scrollTop } = event.currentTarget;
+    const indicator = indicatorRef.current;
+    const scrollRange = scrollHeight - clientHeight;
+    if (!indicator || scrollRange <= 0) return;
+
+    const trackHeight = Math.max(0, clientHeight - 8);
+    const thumbHeight = Math.min(
+      trackHeight,
+      Math.max(24, (trackHeight * clientHeight) / scrollHeight)
+    );
+    const progress = Math.max(0, Math.min(1, scrollTop / scrollRange));
+    indicator.style.height = `${thumbHeight}px`;
+    indicator.style.transform = `translateY(${progress * (trackHeight - thumbHeight)}px)`;
+    indicator.dataset.visible = "";
+
+    if (hideTimer.current !== null) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => {
+      delete indicator.dataset.visible;
+      hideTimer.current = null;
+    }, 500);
+  };
+
+  return (
+    <S.FeedViewport>
+      <S.FeedList onScroll={showScrollIndicator}>{children}</S.FeedList>
+      <S.ScrollIndicator ref={indicatorRef} aria-hidden="true" />
+    </S.FeedViewport>
   );
 }
 

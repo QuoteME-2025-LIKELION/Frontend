@@ -5,6 +5,7 @@ import NotificationLog from "../NotificationLog/NotificationLog";
 
 interface NotificationListProps {
   notifications: Notification[];
+  openingId: number | null;
   onNotificationClick: (notification: Notification) => void;
 }
 
@@ -13,13 +14,14 @@ interface NotificationListProps {
  */
 export default function NotificationList({
   notifications,
+  openingId,
   onNotificationClick,
 }: NotificationListProps) {
   if (notifications.length === 0) {
     return (
       <S.Message>
-        <S.MessageText>도착한 알림이 없어요.</S.MessageText>
-        <S.MessageText>알림이 오면 바로 알려드릴게요.</S.MessageText>
+        <S.MessageText>도착한 알림이 없어요</S.MessageText>
+        <S.MessageText>알림이 오면 바로 알려드릴게요</S.MessageText>
       </S.Message>
     );
   }
@@ -31,6 +33,8 @@ export default function NotificationList({
           <NotificationLog
             key={item.id}
             notification={item}
+            disabled={openingId !== null}
+            busy={openingId === item.id}
             onClick={() => onNotificationClick(item)}
           />
         ))}

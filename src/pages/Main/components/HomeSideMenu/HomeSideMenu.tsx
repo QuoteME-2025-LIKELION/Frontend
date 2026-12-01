@@ -124,7 +124,7 @@ export default function HomeSideMenu({
                 aria-label="프로필 관리"
                 onClick={() =>
                   navigate("/profile-center", {
-                    state: { from: "/home" },
+                    state: { from: "/home", backToPrevious: true },
                   })
                 }
               >
@@ -150,13 +150,13 @@ export default function HomeSideMenu({
           <S.ToggleBtnBox>
             <S.ToggleBtn
               type="button"
-              onClick={() => navigate("/friend-group")}
+              onClick={() => navigate("/friend-group", { state: { backToPrevious: true } })}
             >
               친구 및 그룹
             </S.ToggleBtn>
             <S.ToggleBtn
               type="button"
-              onClick={() => navigate("/account-setting")}
+              onClick={() => navigate("/account-setting", { state: { backToPrevious: true } })}
             >
               계정 관리
             </S.ToggleBtn>
@@ -166,7 +166,10 @@ export default function HomeSideMenu({
             >
               알림 설정
             </S.ToggleBtn>
-            <S.ToggleBtn type="button" onClick={() => navigate("/notices")}>
+            <S.ToggleBtn
+              type="button"
+              onClick={() => navigate("/notices", { state: { backToPrevious: true } })}
+            >
               공지사항
             </S.ToggleBtn>
           </S.ToggleBtnBox>

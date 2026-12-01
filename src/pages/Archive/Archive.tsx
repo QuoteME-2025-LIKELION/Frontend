@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import calendarIcon from "@/assets/icons/archive/calendar.svg";
 import PageTitle from "@/components/PageTitle/PageTitle";
@@ -35,11 +35,35 @@ export default function Archive() {
   const pickerYearId = useId();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const archiveDate = searchParams.get("date");
+  const today = new Date();
+  const selectedDate = useMemo(() => {
+    if (!archiveDate || !/^\d{4}-\d{2}-\d{2}$/.test(archiveDate)) {
+      return new Date();
+    }
+    const date = new Date(`${archiveDate}T12:00:00`);
+    return Number.isNaN(date.getTime()) ||
+      formatDateToYYYYMMDD(date) !== archiveDate ||
+      isFutureArchiveDate(date)
+      ? new Date()
+      : date;
+  }, [archiveDate]);
+  const currentMonth = selectedDate;
+  const handleBack = () => {
+    if (location.state?.backToPrevious === true) navigate(-1);
+    else navigate("/home", { replace: true });
+  };
+  const selectTab = (tabPath: string) => {
+    if (location.pathname === tabPath) return;
+    navigate(
+      { pathname: tabPath, search: location.search },
+      { replace: true, state: location.state }
+    );
+  };
   const path = location.pathname.split("/").pop();
   const isCalendarTab = path === "archive";
   const hasMonthNavigation = isCalendarTab || path === "my-quotes" || path === "bookmarks";
-  const [currentMonth, setCurrentMonth] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const monthDialogRef = useModalDialog(isMonthPickerOpen && hasMonthNavigation, {
     initialFocusRef: selectedMonthRef,
@@ -51,7 +75,6 @@ export default function Archive() {
   );
   const selectedDateString = formatDateToYYYYMMDD(selectedDate);
   const selectedMonthString = formatDateToYYYYMMDD(currentMonth).slice(0, 7);
-  const today = new Date();
   const todayString = formatDateToYYYYMMDD(today);
   const isNextMonthDisabled = isFutureArchiveMonth(
     new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1), today
@@ -67,43 +90,36 @@ export default function Archive() {
     closeShareErrorToast,
   } = useImageShare();
 
+  const handleSelectDate = (date: Date) => {
+    if (isFutureArchiveDate(date)) return;
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("date", formatDateToYYYYMMDD(date));
+    setSearchParams(nextParams, { replace: true, state: location.state });
+  };
+
+  const selectMonthDate = (month: Date) => {
+    if (isFutureArchiveMonth(month)) return;
+    handleSelectDate(
+      getArchiveDateInMonth(selectedDate, month.getFullYear(), month.getMonth())
+    );
+  };
+
   const moveMonth = (amount: number) => {
-    setCurrentMonth((prev) => {
-      const next = new Date(prev.getFullYear(), prev.getMonth() + amount, 1);
-      if (isFutureArchiveMonth(next)) return prev;
-      setSelectedDate((selected) =>
-        getArchiveDateInMonth(selected, next.getFullYear(), next.getMonth())
-      );
-      return next;
-    });
+    selectMonthDate(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + amount, 1)
+    );
   };
 
   const movePickerYear = (amount: number) => {
-    setCurrentMonth((prev) => {
-      const next = getArchiveMonthInYear(prev, prev.getFullYear() + amount);
-      if (!next) return prev;
-      setSelectedDate((selected) =>
-        getArchiveDateInMonth(selected, next.getFullYear(), next.getMonth())
-      );
-      return next;
-    });
-  };
-
-  const handleSelectDate = (date: Date) => {
-    if (isFutureArchiveDate(date)) return;
-    setSelectedDate(date);
-    setCurrentMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    const next = getArchiveMonthInYear(
+      currentMonth,
+      currentMonth.getFullYear() + amount
+    );
+    if (next) selectMonthDate(next);
   };
 
   const handleSelectMonth = (month: number) => {
-    setCurrentMonth((prev) => {
-      const next = new Date(prev.getFullYear(), month - 1, 1);
-      if (isFutureArchiveMonth(next)) return prev;
-      setSelectedDate((selected) =>
-        getArchiveDateInMonth(selected, next.getFullYear(), next.getMonth())
-      );
-      return next;
-    });
+    selectMonthDate(new Date(currentMonth.getFullYear(), month - 1, 1));
     setIsMonthPickerOpen(false);
   };
 
@@ -117,8 +133,8 @@ export default function Archive() {
             onClose={resetShareStatus}
             text={
               shareStatus === "sharing"
-                ? "명언 이미지를 저장중입니다."
-                : "명언 이미지를 저장했습니다."
+                ? "이미지 저장 중이에요."
+                : "이미지를 저장했어요."
             }
             isOnShare={shareStatus === "sharing"}
           />
@@ -128,14 +144,14 @@ export default function Archive() {
           <ToastModal
             isVisible={showShareErrorToast}
             onClose={closeShareErrorToast}
-            text="이미지 저장에 실패했습니다."
+            text="이미지를 저장하지 못했어요."
           />
         )}
         <S.TopBar>
           <S.HeaderButton
             type="button"
             aria-label="홈으로 돌아가기"
-            onClick={() => navigate("/home")}
+            onClick={handleBack}
           >
             <svg
               aria-hidden="true"
@@ -257,21 +273,21 @@ export default function Archive() {
         <S.ContentArea>
           <S.Menu>
             <S.Btn
-              onClick={() => navigate("/archive")}
+              onClick={() => selectTab("/archive")}
               aria-current={path === "archive" ? "page" : undefined}
               $active={path === "archive"}
             >
               전체보기
             </S.Btn>
             <S.Btn
-              onClick={() => navigate("/archive/my-quotes")}
+              onClick={() => selectTab("/archive/my-quotes")}
               aria-current={path === "my-quotes" ? "page" : undefined}
               $active={path === "my-quotes"}
             >
               나의 명언
             </S.Btn>
             <S.Btn
-              onClick={() => navigate("/archive/bookmarks")}
+              onClick={() => selectTab("/archive/bookmarks")}
               aria-current={path === "bookmarks" ? "page" : undefined}
               $active={path === "bookmarks"}
             >

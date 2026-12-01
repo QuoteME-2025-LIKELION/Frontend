@@ -33,7 +33,7 @@ export default function ProfileCenter() {
   const showXBtn = fromPath === "/home";
   const showBackBtn = !showXBtn;
 
-  const { data, isError } = useSettingsProfileQuery();
+  const { data, isError, isLoading } = useSettingsProfileQuery();
   const updateSettingsProfile = useUpdateSettingsProfileMutation();
   const savingRef = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -53,15 +53,15 @@ export default function ProfileCenter() {
   const [toastMessage, setToastMessage] = useState("");
   const [showExitModal, setShowExitModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [nickname, setNickname] = useState<string>();
   const [intro, setIntro] = useState<string>();
   const [preview, setPreview] = useState<string>();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
 
   const currentNickname = nickname ?? profile?.nickname ?? "";
   const currentIntro = intro ?? profile?.intro ?? "";
-  const currentPreview = preview ?? profile?.imageUrl ?? null;
+  const currentPreview = removeImage ? null : preview ?? profile?.imageUrl ?? null;
   const trimmedNickname = currentNickname.trim();
   const isNicknameEmpty = Boolean(profile) && trimmedNickname.length === 0;
   const isNicknameTooLong = countCodePoints(currentNickname) > NICKNAME_MAX_LENGTH;
@@ -69,7 +69,8 @@ export default function ProfileCenter() {
   const hasChanges =
     trimmedNickname !== (profile?.nickname ?? "") ||
     currentIntro !== (profile?.intro ?? "") ||
-    selectedFile !== null;
+    selectedFile !== null ||
+    removeImage;
   const canSave =
     Boolean(profile) &&
     hasChanges &&
@@ -103,6 +104,7 @@ export default function ProfileCenter() {
       return;
     }
     setToastMessage("");
+    setRemoveImage(false);
     setSelectedFile(file);
     setPreview(URL.createObjectURL(file));
   };
@@ -115,6 +117,7 @@ export default function ProfileCenter() {
         nickname: trimmedNickname,
         introduction: currentIntro,
         image: selectedFile,
+        ...(removeImage ? { profileImage: "" } : {}),
       });
       setToastMessage("변경사항이 저장되었습니다.");
       setIsEditing(false);
@@ -122,6 +125,7 @@ export default function ProfileCenter() {
       setNickname(undefined);
       setIntro(undefined);
       setPreview(undefined);
+      setRemoveImage(false);
     } catch (e) {
       console.error("프로필 저장 실패", e);
       setToastMessage(
@@ -140,37 +144,30 @@ export default function ProfileCenter() {
     setIsEditing(true);
   };
 
-  const handleRequestExit = (path: string) => {
+  const leaveProfile = () => {
+    if (location.state?.backToPrevious === true) navigate(-1);
+    else navigate("/home", { replace: true });
+  };
+
+  const handleRequestExit = () => {
     if (savingRef.current) return;
     if (isEditing && hasChanges) {
-      setPendingPath(path);
       setShowExitModal(true);
       return;
     }
 
-    navigate(path);
+    leaveProfile();
   };
 
   const handleConfirmExit = () => {
     setShowExitModal(false);
-    setSelectedFile(null);
-    setNickname(undefined);
-    setIntro(undefined);
-    setPreview(undefined);
-
-    if (pendingPath) {
-      navigate(pendingPath);
-      return;
-    }
-
-    setIsEditing(false);
+    leaveProfile();
   };
 
   return (
     <>
       <PageTitle title="프로필 관리" />
       <S.Container aria-busy={updateSettingsProfile.isPending}>
-        {updateSettingsProfile.isPending && <Spinner />}
         {(toastMessage || isError) && (
           <ToastModal
             text={toastMessage}
@@ -199,107 +196,133 @@ export default function ProfileCenter() {
           showXBtn={showXBtn}
           title="프로필 관리"
           backgroundColor="secondary"
-          onClickXBtn={() => handleRequestExit("/home")}
-          onClickBackBtn={() => handleRequestExit("/home")}
+          onClickXBtn={handleRequestExit}
+          onClickBackBtn={handleRequestExit}
         />
-        <S.ProfileWrapper>
-          <S.ImgPreview
-            type="button"
-            disabled={!isEditing || updateSettingsProfile.isPending}
-            onClick={handleClickUpload}
-            aria-label={isEditing ? "프로필 이미지 변경" : "프로필 이미지"}
-            style={{
-              backgroundImage: currentPreview
-                ? `url(${currentPreview})`
-                : "none",
-            }}
-          >
-            {!currentPreview && <DefaultProfileImage />}
-          </S.ImgPreview>
-          <input
-            disabled={updateSettingsProfile.isPending}
-            type="file"
-            aria-label="프로필 이미지 파일 선택"
-            accept={PROFILE_IMAGE_ACCEPT}
-            ref={fileRef}
-            onChange={handleChangeFile}
-            style={{ display: "none" }}
-          />
-          <S.ImgInput
-            type="button"
-            onClick={handleClickUpload}
-            disabled={updateSettingsProfile.isPending}
-            $hidden={!isEditing}
-            aria-hidden={!isEditing}
-            tabIndex={isEditing ? 0 : -1}
-          >
-            이미지 바꾸기
-          </S.ImgInput>
-        </S.ProfileWrapper>
-        <S.InputBox>
-          <S.TextName id={nicknameLabelId}>닉네임</S.TextName>
-          {isEditing ? (
-            <>
-              <S.Field $error={isNicknameEmpty}>
-                <Input
-                  aria-labelledby={nicknameLabelId}
-                  aria-describedby={nicknameMetaId}
-                  aria-invalid={isNicknameEmpty || isNicknameTooLong}
+        {isLoading && (
+          <S.ProfileWrapper>
+            <Spinner inline tone="primary" label="프로필을 불러오는 중이에요" />
+          </S.ProfileWrapper>
+        )}
+        {profile && (
+          <>
+            <S.ProfileWrapper>
+              <S.ImgPreview
+                type="button"
+                disabled={!isEditing || updateSettingsProfile.isPending}
+                onClick={handleClickUpload}
+                aria-label={isEditing ? "프로필 이미지 변경" : "프로필 이미지"}
+                style={{
+                  backgroundImage: currentPreview
+                    ? `url(${currentPreview})`
+                    : "none",
+                }}
+              >
+                {!currentPreview && <DefaultProfileImage />}
+              </S.ImgPreview>
+              <input
+                disabled={updateSettingsProfile.isPending}
+                type="file"
+                aria-label="프로필 이미지 파일 선택"
+                accept={PROFILE_IMAGE_ACCEPT}
+                ref={fileRef}
+                onChange={handleChangeFile}
+                style={{ display: "none" }}
+              />
+              <S.ImgInput
+                type="button"
+                onClick={handleClickUpload}
+                disabled={updateSettingsProfile.isPending}
+                $hidden={!isEditing}
+                aria-hidden={!isEditing}
+                tabIndex={isEditing ? 0 : -1}
+              >
+                이미지 바꾸기
+              </S.ImgInput>
+              {isEditing && currentPreview && (
+                <S.ImgInput
+                  type="button"
                   disabled={updateSettingsProfile.isPending}
-                  value={currentNickname}
-                  {...codePointInputProps(setNickname, NICKNAME_MAX_LENGTH)}
-                  placeholder="닉네임"
-                  type="text"
-                  name="nickname"
-                  required
-                />
-              </S.Field>
-            </>
-          ) : (
-            <S.InfoBox>{currentNickname}</S.InfoBox>
-          )}
-          <S.FieldMeta
-            id={nicknameMetaId}
-            $error={isNicknameEmpty}
-            $hidden={!isEditing}
-          >
-            {isNicknameEmpty && <span>닉네임을 비워둘 수 없어요.</span>}
-            <span>
-              {countCodePoints(currentNickname)}자/{NICKNAME_MAX_LENGTH}자
-            </span>
-          </S.FieldMeta>
-          <S.TextName id={introLabelId}>자기소개</S.TextName>
-          {isEditing ? (
-            <>
-              <S.Field>
-                <Input
-                  aria-labelledby={introLabelId}
-                  aria-describedby={`${introLabelId}-count`}
-                  aria-invalid={isIntroTooLong}
-                  disabled={updateSettingsProfile.isPending}
-                  value={currentIntro}
-                  {...codePointInputProps(setIntro, INTRO_MAX_LENGTH)}
-                  placeholder="자기소개"
-                  type="text"
-                  name="intro"
-                  required
-                />
-              </S.Field>
-              <S.FieldMeta id={`${introLabelId}-count`}>
-                <span>{countCodePoints(currentIntro)}자/{INTRO_MAX_LENGTH}자</span>
+                  onClick={() => {
+                    setSelectedFile(null);
+                    setPreview(undefined);
+                    setRemoveImage(Boolean(profile.imageUrl));
+                  }}
+                >
+                  이미지 제거
+                </S.ImgInput>
+              )}
+            </S.ProfileWrapper>
+            <S.InputBox>
+              <S.TextName id={nicknameLabelId}>닉네임</S.TextName>
+              {isEditing ? (
+                <>
+                  <S.Field $error={isNicknameEmpty}>
+                    <Input
+                      aria-labelledby={nicknameLabelId}
+                      aria-describedby={nicknameMetaId}
+                      aria-invalid={isNicknameEmpty || isNicknameTooLong}
+                      disabled={updateSettingsProfile.isPending}
+                      value={currentNickname}
+                      {...codePointInputProps(setNickname, NICKNAME_MAX_LENGTH)}
+                      placeholder="닉네임"
+                      type="text"
+                      name="nickname"
+                      required
+                    />
+                  </S.Field>
+                </>
+              ) : (
+                <S.InfoBox>{currentNickname}</S.InfoBox>
+              )}
+              <S.FieldMeta
+                id={nicknameMetaId}
+                $error={isNicknameEmpty}
+                $hidden={!isEditing}
+              >
+                {isNicknameEmpty && <span>닉네임을 비워둘 수 없어요.</span>}
+                <span>
+                  {countCodePoints(currentNickname)}자/{NICKNAME_MAX_LENGTH}자
+                </span>
               </S.FieldMeta>
-            </>
-          ) : (
-            <S.InfoBox>{currentIntro}</S.InfoBox>
-          )}
-        </S.InputBox>
-        <S.BtnBox>
-          {isEditing ? (
-            <Button title="저장하기" onClick={handleSave} disabled={!canSave} />
-          ) : (
-            <Button title="편집하기" onClick={handleStartEdit} />
-          )}
-        </S.BtnBox>
+              <S.TextName id={introLabelId}>자기소개</S.TextName>
+              {isEditing ? (
+                <>
+                  <S.Field>
+                    <Input
+                      aria-labelledby={introLabelId}
+                      aria-describedby={`${introLabelId}-count`}
+                      aria-invalid={isIntroTooLong}
+                      disabled={updateSettingsProfile.isPending}
+                      value={currentIntro}
+                      {...codePointInputProps(setIntro, INTRO_MAX_LENGTH)}
+                      placeholder="자기소개"
+                      type="text"
+                      name="intro"
+                      required
+                    />
+                  </S.Field>
+                  <S.FieldMeta id={`${introLabelId}-count`}>
+                    <span>{countCodePoints(currentIntro)}자/{INTRO_MAX_LENGTH}자</span>
+                  </S.FieldMeta>
+                </>
+              ) : (
+                <S.InfoBox>{currentIntro}</S.InfoBox>
+              )}
+            </S.InputBox>
+            <S.BtnBox>
+              {isEditing ? (
+                <Button
+                  title={updateSettingsProfile.isPending ? "저장 중…" : "저장하기"}
+                  onClick={handleSave}
+                  disabled={!canSave}
+                />
+              ) : (
+                <Button title="편집하기" onClick={handleStartEdit} />
+              )}
+            </S.BtnBox>
+          </>
+        )}
       </S.Container>
     </>
   );

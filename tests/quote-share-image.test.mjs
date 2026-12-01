@@ -77,12 +77,16 @@ test('renders a fixed 1080x1350 card using local background and selected quote d
     assert.ok(textFonts.get('oct').includes('"HSBombaram"'));
     assert.ok(textFonts.get('31').includes('"HSBombaram"'));
     assert.ok(textFonts.get('화요일').includes('"KoPubWorldBatang"'));
-    assert.equal(text.find(([value]) => value === 'oct')[2], 100);
-    assert.equal(text.find(([value]) => value === '화요일')[2], 188);
+    assert.equal(text.find(([value]) => value === 'oct')[2], 90);
+    assert.equal(text.find(([value]) => value === '화요일')[2], 180);
+    assert.equal(text.find(([value]) => value === '31')[2], 225);
+    assert.equal(text.find(([value]) => value === '시베리아 (2001~)')[2], 1038);
+    assert.equal(text.find(([value]) => value === 'with 로보, 모니카')[2], 1038);
     const quoteLines = text.filter(([value]) => ['새까만 것보다는', '회색이 낫다'].includes(value));
     assert.equal(quoteLines.length, 2);
     assert.ok(quoteLines.every(([value]) => textFonts.get(value) === '500 92px "KoPubWorldBatang"'));
     const lastQuoteY = quoteLines.at(-1)[2];
+    assert.equal(lastQuoteY - quoteLines[0][2], 117);
     const twoLineMarkY = text.find(([value]) => value === '“')[2];
     const markGap = quoteLines[0][2] - twoLineMarkY;
     text.length = 0;
@@ -112,6 +116,20 @@ test('renders a fixed 1080x1350 card using local background and selected quote d
       assert.ok(bodyLines.every(([, , y]) => y < 993));
       assert.equal(bodyLines[0][2] - text.find(([value]) => value === '“')[2], markGap);
     }
+    text.length = 0;
+    const fullLengthQuote = '가'.repeat(50);
+    await createQuoteShareImage({ date: '2026-11-02', content: fullLengthQuote, authorName: '사용자' });
+    const fitted = text.filter(([value]) => /^가+$/.test(value));
+    assert.equal(fitted.length, 3);
+    assert.equal(fitted.map(([value]) => value).join(''), fullLengthQuote);
+    text.length = 0;
+    const longTag = '나'.repeat(170);
+    await createQuoteShareImage({
+      date: '2026-11-02', content: '한 줄 명언', authorName: '사용자', taggedNames: [longTag],
+    });
+    const tagLines = text.filter(([value]) => /^나+$/.test(value));
+    assert.equal(tagLines.map(([value]) => value).join(''), longTag);
+    assert.ok(tagLines.every(([value]) => textFonts.get(value) === '500 18px "KoPubWorldBatang"'));
     await assert.rejects(createQuoteShareImage({ date: '2026-11-02', content: ' ', authorName: '사용자' }));
   } finally {
     if (originalDocument === undefined) delete globalThis.document; else globalThis.document = originalDocument;

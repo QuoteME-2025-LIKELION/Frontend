@@ -5,6 +5,7 @@ import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
 import Search from "@/components/Search/Search";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useDeleteFriendMutation,
@@ -57,6 +58,7 @@ const isValidGroup = (data: unknown): data is Group => {
 
 type FriendGroupLocationState = {
   toastMessage?: string;
+  backToPrevious?: boolean;
 } | null;
 
 export default function FriendGroup() {
@@ -70,7 +72,7 @@ export default function FriendGroup() {
 
   // 검색 관련 상태
   const [keyword, setKeyword] = useState("");
-  const debouncedKeyword = useDebounce<string>(keyword, 500); // 디바운스된 키워드로 사용
+  const debouncedKeyword = useDebounce<string>(keyword.trim(), 500); // 디바운스된 키워드로 사용
 
   const [deleteTarget, setDeleteTarget] = useState<FriendActionTarget | null>(
     null
@@ -90,19 +92,35 @@ export default function FriendGroup() {
   const [routeToastMessage, setRouteToastMessage] = useState(
     initialLocationState?.toastMessage ?? ""
   );
-  const { data: friends = [] } = useFriendsQuery();
+  const friendsQuery = useFriendsQuery();
   const { data: sentGroupRequests } = useGroupSentJoinRequestsQuery();
-  const { data: groups = [] } = useMyGroupsQuery();
-  const { data: searchResult } = useFriendSearchQuery(
-    debouncedKeyword,
-    Boolean(debouncedKeyword)
-  );
+  const groupsQuery = useMyGroupsQuery();
+  const searchTerm = keyword.trim();
+  const isCurrentSearch = Boolean(searchTerm) && searchTerm === debouncedKeyword;
+  const {
+    data: searchResult,
+    isLoading: isSearchLoading,
+    isError: isSearchError,
+  } = useFriendSearchQuery(debouncedKeyword, isCurrentSearch);
+  const showSearchSpinner =
+    Boolean(searchTerm) && (!isCurrentSearch || isSearchLoading);
+  const showSearchError = isCurrentSearch && isSearchError;
+  const searchFailed = showSearchError && searchResult === undefined;
   const { mutateAsync: deleteFriend } = useDeleteFriendMutation();
   const { mutateAsync: requestFriend } = useRequestFriendMutation();
   const { mutateAsync: requestJoinGroup } = useRequestJoinGroupMutation();
 
-  const friendList = useMemo(() => friends.filter(isValidFriend), [friends]);
-  const groupsList = useMemo(() => groups.filter(isValidGroup), [groups]);
+  const friendList = useMemo(
+    () => friendsQuery.data?.filter(isValidFriend) ?? [],
+    [friendsQuery.data]
+  );
+  const groupsList = useMemo(
+    () => groupsQuery.data?.filter(isValidGroup) ?? [],
+    [groupsQuery.data]
+  );
+  const listError = friendsQuery.isError || groupsQuery.isError;
+  const showListSpinner =
+    !searchTerm && (friendsQuery.isLoading || groupsQuery.isLoading);
   const searchResultGroups = useMemo(
     () =>
       Array.isArray(searchResult?.groups)
@@ -137,7 +155,10 @@ export default function FriendGroup() {
       return;
     }
 
-    navigate(location.pathname, { replace: true, state: null });
+    navigate(location.pathname, {
+      replace: true,
+      state: { backToPrevious: state.backToPrevious },
+    });
   }, [location.pathname, location.state, navigate]);
 
   const handleDeleteFriend = useCallback(
@@ -224,8 +245,8 @@ export default function FriendGroup() {
   return (
     <>
       {blockTarget && <ConfirmModal
-        question={`${blockTarget.nickname}님을 차단하시겠어요?`}
-        description="차단하면 친구 관계가 해제되며, 차단 목록은 계정 관리에서 확인할 수 있습니다"
+        question={`${blockTarget.nickname}님을\n차단하시겠어요?`}
+        description={"차단하면 친구 관계가 해제되며,\n차단 목록은 계정 관리에서 확인할 수 있습니다"}
         cancelText="돌아가기" confirmText="차단" confirmColor="danger"
         onClose={() => setBlockTarget(null)}
         onConfirm={() => {
@@ -273,12 +294,17 @@ export default function FriendGroup() {
           showXBtn={false}
           title="친구 및 그룹"
           backgroundColor="secondary"
-          onClickBackBtn={() => navigate("/home")}
+          onClickBackBtn={() => {
+            if (initialLocationState?.backToPrevious) navigate(-1);
+            else navigate("/home", { replace: true });
+          }}
           rightElement={
             <S.HeaderIconButton
               type="button"
               aria-label="친구 및 그룹 추가"
-              onClick={() => navigate("/friend-group/add")}
+              onClick={() =>
+                navigate("/friend-group/add", { state: { backToPrevious: true } })
+              }
             >
               <svg
                 aria-hidden="true"
@@ -300,6 +326,16 @@ export default function FriendGroup() {
             </S.HeaderIconButton>
           }
         />
+        <ToastModal
+          errorMessage={
+            showSearchError
+              ? "검색 결과를 불러오지 못했어요."
+              : !searchTerm && listError
+                ? "친구 및 그룹을 불러오지 못했어요."
+                : ""
+          }
+          showOverlay={false}
+        />
         <S.Content>
           <Search
             label="친구 및 그룹 검색"
@@ -310,24 +346,39 @@ export default function FriendGroup() {
               setKeyword("");
             }}
           />
-          <GroupListSection
-            keyword={keyword}
-            groups={groupsList}
-            searchGroups={searchResultGroups}
-            myGroupIdSet={myGroupIdSet}
-            onCreateGroup={() => navigate("/create-group")}
-            onOpenGroup={(groupId) => navigate(`/group/${groupId}`)}
-            onJoinGroup={handleJoinGroup}
-          />
-          <FriendListSection
-            keyword={keyword}
-            friends={friendList}
-            searchMembers={searchResultMembers}
-            friendIdSet={friendIdSet}
-            onDeleteFriend={handleDeleteFriend}
-            onBlockFriend={setBlockTarget}
-            onAddFriend={handleAddFriend}
-          />
+          {showSearchSpinner || showListSpinner ? (
+            <Spinner
+              inline
+              tone="primary"
+              label={searchTerm ? "검색 결과를 불러오는 중이에요" : "친구 및 그룹을 불러오는 중이에요"}
+            />
+          ) : !searchFailed && (
+            <>
+              {(searchTerm || groupsQuery.data !== undefined) && (
+                <GroupListSection
+                  keyword={searchTerm}
+                  groups={groupsList}
+                  searchGroups={searchResultGroups}
+                  myGroupIdSet={myGroupIdSet}
+                  showManagementButtons={!searchTerm}
+                  onCreateGroup={() => navigate("/create-group", { state: { backToPrevious: true } })}
+                  onOpenGroup={(groupId) => navigate(`/group/${groupId}`, { state: { backToPrevious: true } })}
+                  onJoinGroup={handleJoinGroup}
+                />
+              )}
+              {(searchTerm || friendsQuery.data !== undefined) && (
+                <FriendListSection
+                  keyword={searchTerm}
+                  friends={friendList}
+                  searchMembers={searchResultMembers}
+                  friendIdSet={friendIdSet}
+                  onDeleteFriend={handleDeleteFriend}
+                  onBlockFriend={setBlockTarget}
+                  onAddFriend={handleAddFriend}
+                />
+              )}
+            </>
+          )}
         </S.Content>
       </S.Container>
     </>

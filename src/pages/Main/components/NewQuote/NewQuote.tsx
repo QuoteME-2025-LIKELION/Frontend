@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import tagCheckboxCheckedIcon from "@/assets/icons/quote-feed/tag-checkbox-checked.svg";
 import tagCheckboxUncheckedIcon from "@/assets/icons/quote-feed/tag-checkbox-unchecked.svg";
 import Search from "@/components/Search/Search";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useFriendsQuery } from "@/hooks/queries/useFriendQueries";
 import { useMyProfileQuery } from "@/hooks/queries/useProfileQueries";
@@ -22,17 +23,23 @@ interface NewQuoteProps {
   quote: CreatedQuote;
   mode?: "create" | "fix"; // fix일 때만 명시적으로 추가하도록
   onBack?: () => void;
+  onSaved?: () => void;
+  onSubmittingChange?: (pending: boolean) => void;
 }
 
 export default function NewQuote({
   quote,
   mode = "create",
   onBack,
+  onSaved,
+  onSubmittingChange,
 }: NewQuoteProps) {
+  const submissionLock = useRef(false);
   const [selectedIdsDraft, setSelectedIdsDraft] = useState<number[] | null>(
     null
   );
   const [keyword, setKeyword] = useState("");
+  const [showRequests, setShowRequests] = useState(true);
   const [showErrorToast, setShowErrorToast] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const {
@@ -63,11 +70,20 @@ export default function NewQuote({
   const selectedFriends = tagCandidates.filter((friend) =>
     selectedIds.includes(friend.id)
   );
-  const filteredFriends = tagCandidates.filter((friend) =>
-    friend.nickname.toLowerCase().includes(keyword.trim().toLowerCase())
-  );
+  const tagPickerReady = areFriendsReady && (mode !== "fix" || areRequestsReady);
+  const tagPickerError = isFriendsError || (mode === "fix" && isRequestsError);
+  const showTagPicker = tagPickerReady && !tagPickerError;
   const isSubmitting = isCreatingQuote || isUpdatingQuoteTags;
   const requesterIds = new Set(tagRequests.map((request) => request.requesterId));
+  const hasRequests =
+    mode === "fix" && tagCandidates.some((friend) => requesterIds.has(friend.id));
+  const requestsActive = hasRequests && showRequests;
+  const searchTerm = keyword.trim().toLowerCase();
+  const filteredFriends = tagCandidates.filter(
+    (friend) =>
+      (!hasRequests || requesterIds.has(friend.id) === requestsActive) &&
+      friend.nickname.toLowerCase().includes(searchTerm)
+  );
 
   const toggleSelect = (id: number) => {
     if (isSubmitting) return;
@@ -81,7 +97,7 @@ export default function NewQuote({
   const navigate = useNavigate();
 
   const handleSubmit = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || submissionLock.current) return;
     if (mode === "create") {
       const error = getQuoteInputError(quote.content, "quote") ??
         (typeof quote.originalContent === "string"
@@ -115,8 +131,20 @@ export default function NewQuote({
       setShowErrorToast(true);
       return;
     }
-    if (mode === "create") {
-      try {
+    const quoteId = quote.id;
+    if (mode === "fix" && quoteId === undefined) {
+      setErrorMessage("유효하지 않은 명언입니다.");
+      setShowErrorToast(true);
+      return;
+    }
+
+    submissionLock.current = true;
+    onSubmittingChange?.(true);
+    try {
+      if (mode === "fix" && quoteId !== undefined) {
+        await saveTags({ quoteId, selectedIds, requests: tagRequests });
+        onSaved?.();
+      } else {
         await createQuote({
           content: quote.content,
           originalContent: quote.originalContent,
@@ -125,27 +153,16 @@ export default function NewQuote({
           authorBirthYear: quote.authorBirthYear,
           taggedMemberIds: selectedIds,
         });
-        navigate("/home");
-      } catch {
-        setErrorMessage("글 작성에 실패했어요.");
-        setShowErrorToast(true);
+        navigate("/home", { replace: true });
       }
-    } else {
-      // fix mode
-      if (quote.id === undefined) {
-        setErrorMessage("유효하지 않은 명언입니다.");
-        setShowErrorToast(true);
-        return;
-      }
-
-      try {
-        await saveTags({ quoteId: quote.id, selectedIds, requests: tagRequests });
-
-        navigate("/home");
-      } catch {
-        setErrorMessage("태그 저장이 완료되지 않았어요.");
-        setShowErrorToast(true);
-      }
+    } catch {
+      setErrorMessage(
+        mode === "fix" ? "태그 저장이 완료되지 않았어요." : "글 작성에 실패했어요."
+      );
+      setShowErrorToast(true);
+    } finally {
+      submissionLock.current = false;
+      onSubmittingChange?.(false);
     }
   };
 
@@ -154,11 +171,7 @@ export default function NewQuote({
       <ToastModal
         isVisible={showErrorToast}
         text={errorMessage}
-        errorMessage={
-          isFriendsError || (mode === "fix" && isRequestsError)
-            ? "태그 정보를 불러오지 못했어요."
-            : ""
-        }
+        errorMessage={tagPickerError ? "태그 정보를 불러오지 못했어요." : ""}
         onClose={() => setShowErrorToast(false)}
       />
       <S.TagBox>
@@ -166,22 +179,24 @@ export default function NewQuote({
         <S.Description>
           나중에 태그를 추가하거나 수정할 수 있어요.
         </S.Description>
-        {!areFriendsReady && !isFriendsError && (
-          <S.Description role="status">친구 목록을 불러오는 중입니다.</S.Description>
+        {!tagPickerReady && !tagPickerError && (
+          <Spinner inline tone="primary" label="친구 목록을 불러오는 중입니다." />
         )}
-        {isFriendsError ? null : tagCandidates.length === 0 ? (
-          areFriendsReady && (mode !== "fix" || areRequestsReady) && <S.EmptyBox>
+        {showTagPicker && tagCandidates.length === 0 && (
+          <S.EmptyBox>
             <S.EmptyTitle>태그할 수 있는 친구가 없어요.</S.EmptyTitle>
             <S.EmptyDescription>
               친구를 추가하고 나중에 태그를 추가할 수 있어요.
             </S.EmptyDescription>
           </S.EmptyBox>
-        ) : (
+        )}
+        {showTagPicker && tagCandidates.length > 0 && (
           <>
             <Search
               label="태그할 친구 검색"
               placeholder="태그할 친구를 검색하세요"
               value={keyword}
+              disabled={isSubmitting}
               onChange={(e) => setKeyword(e.target.value)}
               onClear={() => setKeyword("")}
             />
@@ -199,6 +214,7 @@ export default function NewQuote({
                     <S.RemoveSelectedButton
                       type="button"
                       aria-label={`${friend.nickname} 태그 제거`}
+                      disabled={isSubmitting}
                       onClick={() => toggleSelect(friend.id)}
                     >
                       ×
@@ -207,7 +223,30 @@ export default function NewQuote({
                   </S.SelectedUser>
                 ))}
               </S.SelectedList>
+              {hasRequests && (
+                <S.TagTabs role="group" aria-label="태그 목록 보기">
+                  <S.TagTab
+                    type="button"
+                    aria-pressed={!requestsActive}
+                    onClick={() => setShowRequests(false)}
+                  >
+                    친구
+                  </S.TagTab>
+                  <S.TagTab
+                    type="button"
+                    aria-pressed={requestsActive}
+                    onClick={() => setShowRequests(true)}
+                  >
+                    태그 요청
+                  </S.TagTab>
+                </S.TagTabs>
+              )}
               <S.TagList>
+                {filteredFriends.length === 0 && (
+                  <S.Description role="status">
+                    {searchTerm ? "검색 결과가 없습니다." : "태그할 수 있는 친구가 없어요."}
+                  </S.Description>
+                )}
                 {filteredFriends.map((friend, index) => {
                   const isSelected = selectedIds.includes(friend.id);
                   const isLast = index === filteredFriends.length - 1;
@@ -228,9 +267,7 @@ export default function NewQuote({
                       )}
                       <S.UserBox>
                         <S.Username>{friend.nickname}</S.Username>
-                        <S.Intro>
-                          {requesterIds.has(friend.id) ? "태그 요청을 보낸 분이에요." : friend.introduction}
-                        </S.Intro>
+                        <S.Intro>{friend.introduction}</S.Intro>
                       </S.UserBox>
                       <S.Checkbox>
                         <img
@@ -252,7 +289,7 @@ export default function NewQuote({
       </S.TagBox>
       <S.ActionBar $single={mode === "fix"}>
         {mode === "create" && (
-          <S.ActionButton type="button" onClick={onBack}>
+          <S.ActionButton type="button" disabled={isSubmitting} onClick={onBack}>
             뒤로가기
           </S.ActionButton>
         )}
@@ -261,7 +298,9 @@ export default function NewQuote({
           disabled={isSubmitting || !areFriendsReady || !isProfileReady || (mode === "fix" && !areRequestsReady)}
           onClick={handleSubmit}
         >
-          {mode === "create" ? "게시하기" : "수정하기"}
+          {mode === "create"
+            ? (isSubmitting ? "게시 중…" : "게시하기")
+            : (isSubmitting ? "저장 중…" : "수정하기")}
         </S.ActionButton>
       </S.ActionBar>
     </S.Container>

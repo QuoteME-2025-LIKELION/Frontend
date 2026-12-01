@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import PageTitle from "@/components/PageTitle/PageTitle";
-import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useArchivesByDateQuery } from "@/hooks/queries/useArchiveQueries";
 import { useMyGroupsQuery } from "@/hooks/queries/useGroupQueries";
@@ -14,6 +13,7 @@ import {
 import { useImageShare } from "@/hooks/share/useImageShare";
 import useAnimatedToggle from "@/hooks/ui/useAnimatedToggle";
 import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
+import { resolveOwnQuote } from "@/utils/quote/resolveOwnQuote";
 
 import DateHeader from "./components/DateHeader/DateHeader";
 import FeedList from "./components/FeedList/FeedList";
@@ -54,37 +54,7 @@ export default function Home() {
     isLoading: isGroupsLoading,
     isSuccess: isGroupsReady,
   } = useMyGroupsQuery();
-  const apiMyQuote = quotesData?.myQuotes[0] || null;
-  const archiveMyQuote = myProfile?.nickname
-    ? archiveQuotes.find(
-        (quote) =>
-          quote.authorName === myProfile.nickname ||
-          quote.authorNickname === myProfile.nickname
-      )
-    : undefined;
-  const myQuote =
-    apiMyQuote?.content || !archiveMyQuote
-      ? apiMyQuote
-      : {
-          id: archiveMyQuote.id,
-          content: archiveMyQuote.content,
-          groupName: apiMyQuote?.groupName ?? "아직 그룹이 없습니다.",
-          authorNickname:
-            archiveMyQuote.authorName ??
-            archiveMyQuote.authorNickname ??
-            apiMyQuote?.authorNickname ??
-            "사용자",
-          birthYear:
-            String(archiveMyQuote.authorBirthYear ?? apiMyQuote?.birthYear ?? 0),
-          createDate: archiveMyQuote.createDate,
-          taggedNicknames:
-            archiveMyQuote.taggedMemberNames ??
-            archiveMyQuote.taggedMembers ??
-            apiMyQuote?.taggedNicknames ??
-            [],
-          tags: archiveMyQuote.tags ?? apiMyQuote?.tags,
-          isBookmarked: archiveMyQuote.isBookmarked ?? apiMyQuote?.isBookmarked,
-        };
+  const myQuote = resolveOwnQuote(quotesData?.myQuotes, archiveQuotes);
   const otherQuotes = (feedData?.items ?? []).map((quote) => {
     const detail = quotesData?.otherQuotes.find((item) => item.id === quote.id);
     return {
@@ -93,17 +63,16 @@ export default function Home() {
       myTagStatus: detail?.myTagStatus ?? quote.myTagStatus,
     };
   });
-  const isLoading =
-    isQuotesLoading ||
-    isFeedLoading ||
-    isArchivesLoading ||
-    isGroupsLoading ||
-    isProfileLoading;
+  const isLoading = isArchivesLoading || isGroupsLoading || isProfileLoading;
   const profileImage = myProfile?.profileImage;
   const profileNickname = myProfile?.nickname || "사용자";
   const profileIntroduction = myProfile?.introduction || "자기소개가 없습니다.";
   const returnTo =
     location.state?.returnTo === "/notification" ? "/notification" : "/home";
+  const closeDatedFeed = () => {
+    if (location.state?.backToPrevious === true) navigate(-1);
+    else navigate(returnTo, { replace: true });
+  };
   const {
     shareStatus,
     showShareErrorToast,
@@ -126,11 +95,10 @@ export default function Home() {
   return (
     <S.Container>
       <PageTitle title="홈" heading />
-      {isLoading && <Spinner />}
 
       {/* 아카이브 기능으로 다른 날짜로 이동했을 땐 홈으로 돌아가는 버튼 있는 헤더가 뜨는 게 나을 것 같아서 수정 */}
       {date ? (
-        <XHeader onClose={() => navigate(returnTo)} />
+        <XHeader onClose={closeDatedFeed} />
       ) : (
         <DateHeader onToggleMenu={toggleMenu} isMenuOpen={isToggleVisible} />
       )}
@@ -146,7 +114,18 @@ export default function Home() {
       )}
 
       <S.ScrollContent data-page-scroll="">
-        <HomeBox date={date} myQuote={myQuote} onShare={executeShare} />
+        {((!isLoading && !isQuotesLoading) || myQuote) && (
+          <HomeBox
+            date={date}
+            myQuote={myQuote}
+            onShare={executeShare}
+            onEditTags={() =>
+              navigate("/fix", {
+                state: { date: displayDate, quoteId: myQuote?.id, fromFeed: true },
+              })
+            }
+          />
+        )}
         <FeedList
           date={date}
           otherQuotes={otherQuotes}
@@ -157,7 +136,7 @@ export default function Home() {
           myMemberId={myProfile?.id}
           onSelectGroup={setSelectedGroupId}
           onShare={executeShare}
-          isLoading={isLoading}
+          isLoading={isLoading || isQuotesLoading || isFeedLoading}
           isFeedError={isFeedError || isQuotesError}
           emptyMessage={feedData?.emptyMessage}
         />
@@ -167,8 +146,8 @@ export default function Home() {
             onClose={resetShareStatus}
             text={
               shareStatus === "sharing"
-                ? "명언 이미지를 저장중입니다."
-                : "명언 이미지를 저장했습니다."
+                ? "이미지 저장 중이에요."
+                : "이미지를 저장했어요."
             }
             isOnShare={shareStatus === "sharing"}
             showOverlay={false}
@@ -180,7 +159,7 @@ export default function Home() {
           <ToastModal
             isVisible={showShareErrorToast}
             onClose={closeShareErrorToast}
-            text="이미지 저장에 실패했습니다."
+            text="이미지를 저장하지 못했어요."
             showOverlay={false}
             variant="snackbar"
           />

@@ -51,6 +51,19 @@ function all(node) {
   return [node, ...[node.props?.children].flat(Infinity).flatMap(all)];
 }
 const find = (tree, predicate) => all(tree).find(predicate);
+test('the home group filter keeps group creation available while the feed loads', () => {
+  const render = harness(FeedList, {
+    otherQuotes: [], unwrittenMembers: [], groups: [], isGroupsReady: true,
+    selectedGroupId: null, onSelectGroup() {}, onShare() {}, isLoading: true,
+  });
+  let tree = render();
+  find(tree, node => node.props?.['aria-expanded'] === false).props.onClick();
+  tree = render();
+  assert.ok(find(tree, node => node.props?.to === '/create-group'));
+  assert.ok(find(tree, node => node.props?.label === '피드를 불러오는 중이에요'));
+  assert.equal(find(tree, node => node.props?.to === '/friend-group/add'), undefined);
+});
+
 test('feed report passes only explicit server true to ReportDialog', () => {
   for (const flag of [true, false, undefined, null, 'true']) {
     const render = harness(FeedList, {

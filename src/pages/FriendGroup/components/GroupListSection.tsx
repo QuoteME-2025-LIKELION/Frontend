@@ -29,7 +29,7 @@ export default function GroupListSection({
   const visibleGroups = keyword ? searchGroups : groups;
   const emptyText = keyword
     ? "검색 결과가 없습니다."
-    : "참여한 그룹이 없습니다.";
+    : "아직 참여 중인 그룹이 없어요";
 
   return (
     <S.Section>
@@ -71,7 +71,7 @@ export default function GroupListSection({
           <S.EmptyBox>
             <S.EmptyTitle>{emptyText}</S.EmptyTitle>
             {!keyword && (
-              <S.EmptyDescription>그룹에 참여해 보세요.</S.EmptyDescription>
+              <S.EmptyDescription>들어갈 그룹을 검색하거나 직접 만들어보세요</S.EmptyDescription>
             )}
           </S.EmptyBox>
         )}

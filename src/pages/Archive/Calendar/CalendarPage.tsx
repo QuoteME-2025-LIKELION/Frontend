@@ -1,6 +1,7 @@
 import { useOutletContext } from "react-router-dom";
 
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useArchiveBookmarks } from "@/hooks/archive/useArchiveBookmarks";
 import { useConfirmNavigationToDate } from "@/hooks/archive/useConfirmNavigationToDate";
@@ -27,7 +28,7 @@ export default function CalendarPage() {
 
   const { onShare, selectedDateString } =
     useOutletContext<ArchiveOutletContext>();
-  const { data: filteredFeeds = [], isSuccess, isError } =
+  const { data: filteredFeeds = [], isSuccess, isError, isLoading } =
     useArchivesByDateQuery(selectedDateString);
 
   const handleShare = (date: string, authorNickname: string, index: number) => {
@@ -60,6 +61,11 @@ export default function CalendarPage() {
           onConfirm={confirmDateNavigation}
           showOverlay={true}
         />
+      )}
+      {isLoading && (
+        <List.Loading>
+          <Spinner inline />
+        </List.Loading>
       )}
       {isSuccess && filteredFeeds.length === 0 && (
         <List.EmptyMessage>이날 작성된 명언이 없어요</List.EmptyMessage>

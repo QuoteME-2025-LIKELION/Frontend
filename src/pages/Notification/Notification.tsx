@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { quoteApi } from "@/api/quoteApi";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useMarkNotificationReadMutation,
@@ -31,15 +32,26 @@ export default function Notification() {
   const [selectedFilter, setSelectedFilter] =
     useState<NotificationFilter | null>(null);
   const navigate = useNavigate();
+  const { state } = useLocation();
   const queryClient = useQueryClient();
   const [navigationError, setNavigationError] = useState("");
+  const [openingId, setOpeningId] = useState<number | null>(null);
+  const opening = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      opening.current = null;
+    };
+  }, []);
 
   const { setHasUnread } = useNotificationStore();
 
   // 알림 목록 조회와 읽음 처리 mutation을 React Query로 관리
-  const { data: notifications = [], isError: isNotificationsError } = useNotificationsQuery(
-    selectedFilter ?? undefined
-  );
+  const {
+    data: notifications,
+    isError: isNotificationsError,
+    isPending: isNotificationsPending,
+  } = useNotificationsQuery(selectedFilter ?? undefined);
   const { data: unreadCount, isError: isUnreadCountError } =
     useUnreadNotificationCountQuery();
   const { mutateAsync: markNotificationRead } =
@@ -54,21 +66,35 @@ export default function Notification() {
     setHasUnread(unreadCount.count > 0);
   }, [isUnreadCountError, setHasUnread, unreadCount]);
 
-  const sortedNotifications = [...notifications].sort(
-    (a, b) =>
-      new Date(b.createDate).getTime() - new Date(a.createDate).getTime()
+  const sortedNotifications = [...(notifications ?? [])].sort(
+    (a, b) => new Date(b.createDate).getTime() - new Date(a.createDate).getTime()
   );
 
-  const handleNotificationClick = useCallback(
-    async (notification: Notification) => {
-      try {
-        // 알림 읽음 처리 (아직 안 읽은 경우에만)
-        if (!notification.isRead) {
-          await markNotificationRead(notification.id);
+  const handleClose = () => {
+    opening.current = null;
+    if (state?.backToPrevious === true) navigate(-1);
+    else navigate("/home", { replace: true });
+  };
+
+  const handleNotificationClick = async (notification: Notification) => {
+    if (opening.current !== null) return;
+    const id = notification.id;
+    opening.current = id;
+    setOpeningId(id);
+    setNavigationError("");
+
+    try {
+      if (!notification.isRead) {
+        try {
+          await markNotificationRead(id);
+        } catch {
+          if (opening.current === id) {
+            setNavigationError("알림을 읽음 처리하지 못했어요.");
+          }
+          return;
         }
-      } catch (err) {
-        console.error(err);
       }
+      if (opening.current !== id) return;
 
       // 알림 유형에 맞는 화면으로 이동
       const { type } = notification;
@@ -82,28 +108,23 @@ export default function Notification() {
             break;
           }
           navigate(`/group/${notification.targetId}`, {
-            state: { returnTo: "/notification" },
+            state: { returnTo: "/notification", backToPrevious: true },
           });
           break;
         case "GROUP_INVITE":
-          navigate("/friend-group/add", {
-            state: { returnTo: "/notification" },
-          });
-          break;
         case "FRIEND_REQUEST":
           navigate("/friend-group/add", {
-            state: { returnTo: "/notification" },
+            state: { backToPrevious: true },
           });
           break;
         case "GROUP_REJECT":
         case "FRIEND_ACCEPTED":
           navigate("/friend-group", {
-            state: { returnTo: "/notification" },
+            state: { backToPrevious: true },
           });
           break;
         case "QUOTE_REMINDER":
         case "POKE": {
-          setNavigationError("");
           const today = formatDateToYYYYMMDD(new Date());
           try {
             const quotes = await queryClient.fetchQuery({
@@ -112,22 +133,23 @@ export default function Notification() {
               staleTime: 0,
               retry: false,
             });
+            if (opening.current !== id) return;
             const destination = getWritingNotificationDestination(
               quotes.myQuotes,
               today
             );
             navigate(destination.path, { state: destination.state });
           } catch {
-            setNavigationError(
-              "오늘의 명언을 확인하지 못했어요."
-            );
+            if (opening.current === id) {
+              setNavigationError("오늘의 명언을 확인하지 못했어요.");
+            }
           }
           break;
         }
         case "TAG":
         case "TAG_ACCEPTED":
           navigate(getNotificationFeedPath(notification.quoteDate), {
-            state: { returnTo: "/notification" },
+            state: { returnTo: "/notification", backToPrevious: true },
           });
           break;
         case "TAG_REQUEST": {
@@ -147,9 +169,13 @@ export default function Notification() {
           break;
         }
       }
-    },
-    [navigate, markNotificationRead, queryClient]
-  );
+    } finally {
+      if (opening.current === id) {
+        opening.current = null;
+        setOpeningId(null);
+      }
+    }
+  };
 
   return (
     <>
@@ -166,16 +192,25 @@ export default function Notification() {
           showXBtn={true}
           title="알림"
           backgroundColor="secondary"
-          onClickXBtn={() => navigate("/home")}
+          onClickXBtn={handleClose}
         />
         <NotificationFilterTabs
           selectedFilter={selectedFilter}
           onChangeFilter={setSelectedFilter}
         />
-        <NotificationList
-          notifications={sortedNotifications}
-          onNotificationClick={handleNotificationClick}
-        />
+        {isNotificationsPending && (
+          <S.Message>
+            <Spinner inline tone="primary" label="알림을 불러오는 중이에요" />
+          </S.Message>
+        )}
+        {notifications !== undefined &&
+          (sortedNotifications.length > 0 || !isNotificationsError) && (
+            <NotificationList
+              notifications={sortedNotifications}
+              openingId={openingId}
+              onNotificationClick={handleNotificationClick}
+            />
+          )}
       </S.Container>
     </>
   );

@@ -17,6 +17,8 @@ interface ConfirmModalProps {
   confirmText?: string;
   confirmColor?: "primary" | "danger";
   confirmDisabled?: boolean;
+  busy?: boolean;
+  keepOpenOnConfirm?: boolean;
   variant?: "default" | "card";
   description?: string;
   descriptionLines?: string[];
@@ -56,6 +58,8 @@ export default function ConfirmModal({
   confirmText = "확인",
   confirmColor = "primary",
   confirmDisabled = false,
+  busy = false,
+  keepOpenOnConfirm = false,
   variant = "card",
   description,
   descriptionLines,
@@ -93,9 +97,15 @@ export default function ConfirmModal({
     }, 300);
   };
 
-  const handleClose = () => scheduleAction(onClose);
+  const handleClose = () => {
+    if (!busy) scheduleAction(onClose);
+  };
   const handleConfirm = () => {
-    if (!confirmDisabled) scheduleAction(onConfirm);
+    if (confirmDisabled || busy || isClosing || closingTimer.current !== null) {
+      return;
+    }
+    if (keepOpenOnConfirm) onConfirm();
+    else scheduleAction(onConfirm);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
@@ -123,6 +133,7 @@ export default function ConfirmModal({
     <S.Overlay
       ref={dialogRef}
       aria-modal="true"
+      aria-busy={busy}
       aria-labelledby={titleId}
       aria-describedby={hasDescription ? descriptionId : undefined}
       $showOverlay={showOverlay}
@@ -139,12 +150,13 @@ export default function ConfirmModal({
       <S.Container $isClosing={isClosing} $variant={variant}>
         <S.Question id={titleId} $variant={variant}>
           {lines ? (
-            lines.map((line) => <span key={line}>{line}</span>)
+            lines.map((line) => <div key={line}>{line}</div>)
           ) : (
             <>
-              {nickname && <div>{nickname}</div>}
-              {question}&nbsp;{nickname2 && <div>{nickname2}</div>}
-              {question2 && question2}
+              {nickname && <strong>{nickname}</strong>}
+              {question}
+              {nickname2 && <> <strong>{nickname2}</strong></>}
+              {question2}
             </>
           )}
         </S.Question>
@@ -160,7 +172,7 @@ export default function ConfirmModal({
             ref={cancelRef}
             type="button"
             $variant={variant}
-            aria-disabled={isClosing}
+            aria-disabled={isClosing || busy}
             onClick={handleClose}
           >
             {cancelText}
@@ -169,7 +181,7 @@ export default function ConfirmModal({
           <S.Btn
             ref={confirmRef}
             type="button"
-            aria-disabled={isClosing || confirmDisabled}
+            aria-disabled={isClosing || confirmDisabled || busy}
             $variant={variant}
             $confirmColor={confirmColor}
             disabled={confirmDisabled}
