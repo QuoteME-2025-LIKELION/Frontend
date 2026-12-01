@@ -10,10 +10,9 @@ import {
   useNotificationSettingsQuery,
   useUpdateNotificationSettingsMutation,
 } from "@/hooks/queries/useNotificationsQuery";
-import useModalDialog from "@/hooks/ui/useModalDialog";
-import { getPreferredScrollBehavior } from "@/utils/getPreferredScrollBehavior";
 
 import * as S from "./NotificationSetting.styles";
+import ReminderTimePicker, { type ReminderTime } from "./ReminderTimePicker";
 
 type SettingKey =
   | "quoteReminderEnabled"
@@ -22,18 +21,18 @@ type SettingKey =
   | "friendEnabled"
   | "marketingEnabled";
 
-type Meridiem = "오전" | "오후";
-
-function parseReminderTime(value: string | null) {
+// 서버의 24시간 값을 선택 시트에서 사용하는 오전·오후 값으로 바꾼다.
+function parseReminderTime(value: string | null): ReminderTime {
   const [hour, minute] = (value ?? "10:00").split(":").map(Number);
   return {
-    meridiem: (hour < 12 ? "오전" : "오후") as Meridiem,
+    meridiem: hour < 12 ? "오전" : "오후",
     hour: hour % 12 || 12,
     minute,
   };
 }
 
-function formatReminderTime(time: ReturnType<typeof parseReminderTime>) {
+// 정오와 자정을 포함한 선택값을 서버의 24시간 형식으로 바꾼다.
+function formatReminderTime(time: ReminderTime) {
   const hour = (time.hour % 12) + (time.meridiem === "오후" ? 12 : 0);
   return `${hour.toString().padStart(2, "0")}:${time.minute.toString().padStart(2, "0")}`;
 }
@@ -58,6 +57,7 @@ const MASTER_SETTING_KEYS = [
   "quoteReminderEnabled",
 ] as const;
 
+// 일부 항목만 켜진 상태에서는 마지막 전체 알림 설정을 유지한다.
 function getMasterState(settings: NotificationSettingsType, previous: boolean) {
   if (MASTER_SETTING_KEYS.every((key) => settings[key])) return true;
   if (MASTER_SETTING_KEYS.every((key) => !settings[key])) return false;
@@ -95,9 +95,7 @@ const SETTING_ITEMS: Array<{
   },
 ];
 
-const HOUR_OPTIONS = Array.from({ length: 12 }, (_, index) => index + 1);
-const MINUTE_OPTIONS = Array.from({ length: 12 }, (_, index) => index * 5);
-
+// 알림 설정 조회·저장 상태와 알림 시간 선택을 관리하는 화면이다.
 export default function NotificationSetting() {
   const navigate = useNavigate();
   const {
@@ -117,7 +115,6 @@ export default function NotificationSetting() {
   const saving = useRef(false);
   const [toastMessage, setToastMessage] = useState("");
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
-  const dialogRef = useModalDialog(isTimePickerOpen);
   const [reminderTime, setReminderTime] = useState(() =>
     parseReminderTime(DEFAULT_SETTINGS.quoteReminderTime)
   );
@@ -132,6 +129,7 @@ export default function NotificationSetting() {
 
     let active = true;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    // 저장 결과가 불확실하면 서버 값을 확인할 때까지 다음 편집을 막는다.
     async function checkSettings() {
       const result = await refetchSettings({ cancelRefetch: false });
       if (!active) return;
@@ -164,6 +162,7 @@ export default function NotificationSetting() {
       return false;
     }
 
+    // 저장 중에는 중복 요청을 막고 실패하면 직전 설정을 되돌린다.
     const previousSettings = draftSettings;
     const previousMaster = isAllEnabled;
     saving.current = true;
@@ -259,12 +258,6 @@ export default function NotificationSetting() {
   const reminderTimeText = `${savedReminderTime.meridiem} ${
     savedReminderTime.hour
   }:${savedReminderTime.minute.toString().padStart(2, "0")}`;
-  const centerSelectedOption = (element: HTMLButtonElement) => {
-    element.scrollIntoView({
-      block: "center",
-      behavior: getPreferredScrollBehavior(),
-    });
-  };
 
   return (
     <>
@@ -281,93 +274,17 @@ export default function NotificationSetting() {
           />
         )}
         {isTimePickerOpen && (
-          <S.PickerOverlay
-            ref={dialogRef}
-            aria-label="명언 알림 시간 선택"
-            aria-modal="true"
-            onCancel={(event) => {
-              event.preventDefault();
-              if (!isPending) setIsTimePickerOpen(false);
-            }}
-            onClick={(event) => {
-              if (event.target === event.currentTarget && !isPending)
-                setIsTimePickerOpen(false);
-            }}
-          >
-            <S.PickerSheet onClick={(event) => event.stopPropagation()}>
-              {toastMessage && (
-                <ToastModal
-                  isVisible={true}
-                  text={toastMessage}
-                  onClose={() => setToastMessage("")}
-                  showOverlay={false}
-                  variant="snackbar"
-                />
-              )}
-              <S.PickerGrid>
-                <S.PickerColumn role="group" aria-label="오전·오후">
-                  {(["오전", "오후"] as Meridiem[]).map((meridiem) => (
-                    <S.PickerOption
-                      key={meridiem}
-                      type="button"
-                      disabled={settingsLocked}
-                      aria-pressed={reminderTime.meridiem === meridiem}
-                      $selected={reminderTime.meridiem === meridiem}
-                      onClick={(event) => {
-                        setReminderTime((prev) => ({ ...prev, meridiem }));
-                        centerSelectedOption(event.currentTarget);
-                      }}
-                    >
-                      {meridiem}
-                    </S.PickerOption>
-                  ))}
-                </S.PickerColumn>
-                <S.PickerColumn role="group" aria-label="시">
-                  {HOUR_OPTIONS.map((hour) => (
-                    <S.PickerOption
-                      key={hour}
-                      type="button"
-                      disabled={settingsLocked}
-                      aria-pressed={reminderTime.hour === hour}
-                      $selected={reminderTime.hour === hour}
-                      onClick={(event) => {
-                        setReminderTime((prev) => ({ ...prev, hour }));
-                        centerSelectedOption(event.currentTarget);
-                      }}
-                    >
-                      {hour}시
-                    </S.PickerOption>
-                  ))}
-                </S.PickerColumn>
-                <S.PickerColumn role="group" aria-label="분">
-                  {Array.from(new Set([...MINUTE_OPTIONS, reminderTime.minute]))
-                    .sort((a, b) => a - b)
-                    .map((minute) => (
-                      <S.PickerOption
-                        key={minute}
-                        type="button"
-                        disabled={settingsLocked}
-                        aria-pressed={reminderTime.minute === minute}
-                        $selected={reminderTime.minute === minute}
-                        onClick={(event) => {
-                          setReminderTime((prev) => ({ ...prev, minute }));
-                          centerSelectedOption(event.currentTarget);
-                        }}
-                      >
-                        {minute.toString().padStart(2, "0")}분
-                      </S.PickerOption>
-                    ))}
-                </S.PickerColumn>
-              </S.PickerGrid>
-              <S.PickerDoneButton
-                type="button"
-                disabled={settingsLocked}
-                onClick={() => void handleReminderDone()}
-              >
-                {isChecking ? "확인 중…" : "완료"}
-              </S.PickerDoneButton>
-            </S.PickerSheet>
-          </S.PickerOverlay>
+          <ReminderTimePicker
+            value={reminderTime}
+            onChange={setReminderTime}
+            onClose={() => setIsTimePickerOpen(false)}
+            onConfirm={handleReminderDone}
+            onToastClose={() => setToastMessage("")}
+            toastMessage={toastMessage}
+            isPending={isPending}
+            isChecking={isChecking}
+            disabled={settingsLocked}
+          />
         )}
         <Header
           showBackBtn={true}

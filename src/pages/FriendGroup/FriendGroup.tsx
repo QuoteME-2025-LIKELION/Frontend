@@ -9,7 +9,6 @@ import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useDeleteFriendMutation,
-  useFriendSearchQuery,
   useFriendsQuery,
   useRequestFriendMutation,
 } from "@/hooks/queries/useFriendQueries";
@@ -18,7 +17,6 @@ import {
   useMyGroupsQuery,
   useRequestJoinGroupMutation,
 } from "@/hooks/queries/useGroupQueries";
-import useDebounce from "@/hooks/ui/useDebounce";
 import useAuthStore from "@/stores/useAuthStore";
 import { useModerationPreviewStore } from "@/stores/useModerationPreviewStore";
 import theme from "@/styles/theme";
@@ -35,26 +33,8 @@ import FriendGroupModals, {
 import FriendListSection from "./components/FriendListSection";
 import GroupListSection from "./components/GroupListSection";
 import * as S from "./FriendGroup.styles";
-
-// 유효한 친구 객체인지 확인하는 타입 가드 함수
-const isValidFriend = (data: unknown): data is Friend => {
-  if (typeof data !== "object" || data === null) {
-    return false;
-  }
-
-  const friend = data as Partial<Friend>;
-  return typeof friend.id === "number" && typeof friend.nickname === "string";
-};
-
-// 유효한 그룹 객체인지 확인하는 타입 가드 함수
-const isValidGroup = (data: unknown): data is Group => {
-  if (typeof data !== "object" || data === null) {
-    return false;
-  }
-
-  const group = data as Partial<Group>;
-  return typeof group.id === "number" && typeof group.name === "string";
-};
+import { isValidFriend, isValidGroup } from "./friendGroupListEntries";
+import { useFriendGroupSearch } from "./hooks/useFriendGroupSearch";
 
 type FriendGroupLocationState = {
   toastMessage?: string;
@@ -70,9 +50,16 @@ export default function FriendGroup() {
   const session = useAuthStore((state) => state.sessionVersion);
   const blockMember = useModerationPreviewStore((state) => state.blockMember);
 
-  // 검색 관련 상태
-  const [keyword, setKeyword] = useState("");
-  const debouncedKeyword = useDebounce<string>(keyword.trim(), 500); // 디바운스된 키워드로 사용
+  const {
+    keyword,
+    setKeyword,
+    searchTerm,
+    showSearchSpinner,
+    showSearchError,
+    searchFailed,
+    searchResultGroups,
+    searchResultMembers,
+  } = useFriendGroupSearch();
 
   const [deleteTarget, setDeleteTarget] = useState<FriendActionTarget | null>(
     null
@@ -95,17 +82,6 @@ export default function FriendGroup() {
   const friendsQuery = useFriendsQuery();
   const { data: sentGroupRequests } = useGroupSentJoinRequestsQuery();
   const groupsQuery = useMyGroupsQuery();
-  const searchTerm = keyword.trim();
-  const isCurrentSearch = Boolean(searchTerm) && searchTerm === debouncedKeyword;
-  const {
-    data: searchResult,
-    isLoading: isSearchLoading,
-    isError: isSearchError,
-  } = useFriendSearchQuery(debouncedKeyword, isCurrentSearch);
-  const showSearchSpinner =
-    Boolean(searchTerm) && (!isCurrentSearch || isSearchLoading);
-  const showSearchError = isCurrentSearch && isSearchError;
-  const searchFailed = showSearchError && searchResult === undefined;
   const { mutateAsync: deleteFriend } = useDeleteFriendMutation();
   const { mutateAsync: requestFriend } = useRequestFriendMutation();
   const { mutateAsync: requestJoinGroup } = useRequestJoinGroupMutation();
@@ -121,20 +97,6 @@ export default function FriendGroup() {
   const listError = friendsQuery.isError || groupsQuery.isError;
   const showListSpinner =
     !searchTerm && (friendsQuery.isLoading || groupsQuery.isLoading);
-  const searchResultGroups = useMemo(
-    () =>
-      Array.isArray(searchResult?.groups)
-        ? searchResult.groups.filter(isValidGroup)
-        : [],
-    [searchResult]
-  );
-  const searchResultMembers = useMemo(
-    () =>
-      Array.isArray(searchResult?.members)
-        ? searchResult.members.filter(isValidFriend)
-        : [],
-    [searchResult]
-  );
 
   // 현재 친구 ID 목록을 Set으로 만들어 빠른 조회
   const friendIdSet = useMemo(
