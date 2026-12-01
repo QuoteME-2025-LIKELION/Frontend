@@ -1,6 +1,7 @@
 import { useOutletContext } from "react-router-dom";
 
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useArchiveBookmarks } from "@/hooks/archive/useArchiveBookmarks";
 import { useConfirmNavigationToDate } from "@/hooks/archive/useConfirmNavigationToDate";
@@ -25,7 +26,7 @@ export default function Bookmarks() {
     closeDateNavigationConfirm,
     confirmDateNavigation,
   } = useConfirmNavigationToDate();
-  const { data: bookmarkedFeeds = [], isSuccess, isError } =
+  const { data: bookmarkedFeeds = [], isSuccess, isError, isLoading } =
     useBookmarkedArchivesQuery(selectedMonthString);
 
   const handleShare = (date: string, authorNickname: string, index: number) => {
@@ -58,6 +59,11 @@ export default function Bookmarks() {
           onConfirm={confirmDateNavigation}
           showOverlay={true}
         />
+      )}
+      {isLoading && (
+        <S.Loading>
+          <Spinner inline />
+        </S.Loading>
       )}
       {isSuccess && bookmarkedFeeds.length === 0 && (
         <S.EmptyMessage>

@@ -94,13 +94,14 @@ export const TagText = styled.div`
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  overflow: hidden;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   ${theme.fonts.pretendard}
   color: ${theme.colors.white};
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: -0.24px;
-  white-space: nowrap;
+  line-height: 1.5;
 `;
 
 export const IconBox = styled.div`

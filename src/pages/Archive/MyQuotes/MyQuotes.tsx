@@ -1,6 +1,7 @@
 import { useOutletContext } from "react-router-dom";
 
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
+import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
 import { useArchiveBookmarks } from "@/hooks/archive/useArchiveBookmarks";
 import { useConfirmNavigationToDate } from "@/hooks/archive/useConfirmNavigationToDate";
@@ -12,7 +13,7 @@ import ArchiveQuoteCard from "@/pages/Archive/components/ArchiveQuoteCard";
 
 export default function MyQuotes() {
   const { onShare, selectedMonthString } = useOutletContext<ArchiveOutletContext>();
-  const { data: allMyQuotes = [], isSuccess, isError } = useMyArchivesQuery();
+  const { data: allMyQuotes = [], isSuccess, isError, isLoading } = useMyArchivesQuery();
   const myQuotes = allMyQuotes.filter((quote) =>
     (quote.createDate ?? quote.createdAt ?? "").slice(0, 7) === selectedMonthString
   );
@@ -61,6 +62,11 @@ export default function MyQuotes() {
           onConfirm={confirmDateNavigation}
           showOverlay={true}
         />
+      )}
+      {isLoading && (
+        <S.Loading>
+          <Spinner inline />
+        </S.Loading>
       )}
       {isSuccess && myQuotes.length === 0 && (
         <S.EmptyMessage>작성된 명언이 없어요</S.EmptyMessage>

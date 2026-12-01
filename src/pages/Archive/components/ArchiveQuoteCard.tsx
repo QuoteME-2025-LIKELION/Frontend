@@ -42,7 +42,7 @@ const ArchiveQuoteCard = forwardRef<HTMLDivElement, ArchiveQuoteCardProps>(
 
     return (
       <S.Container ref={ref}>
-        <S.OpenButton type="button" onClick={onClick}>
+        <S.OpenButton type="button" disabled={!onClick} onClick={onClick}>
           <S.Author>
             {authorName}
             {birthYear !== null && ` (${birthYear}~)`}
@@ -85,6 +85,7 @@ const ArchiveQuoteCard = forwardRef<HTMLDivElement, ArchiveQuoteCardProps>(
             <S.IconButton
               type="button"
               aria-label="공유하기"
+              disabled={!onShare}
               onClick={(event) => {
                 event.stopPropagation();
                 onShare?.();

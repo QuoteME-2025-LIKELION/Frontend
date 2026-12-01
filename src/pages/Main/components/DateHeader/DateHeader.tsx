@@ -32,7 +32,9 @@ export default function DateHeader({ onToggleMenu, isMenuOpen }: DateHeaderProps
         <S.IconButton
           type="button"
           aria-label="아카이브로 이동"
-          onClick={() => navigate("/archive")}
+          onClick={() =>
+            navigate("/archive", { state: { backToPrevious: true } })
+          }
         >
           <svg
             aria-hidden="true"

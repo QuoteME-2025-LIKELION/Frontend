@@ -5,11 +5,11 @@ import * as S from "./Spinner.styles";
 /**
  * 로딩 스피너 컴포넌트
  */
-export default function Spinner() {
+export default function Spinner({ inline = false }: { inline?: boolean }) {
   return (
-    <S.SpinnerContainer role="status" aria-atomic="true">
+    <S.SpinnerContainer $inline={inline} role="status" aria-atomic="true">
       <VisuallyHidden>불러오는 중입니다.</VisuallyHidden>
-      <S.Spinner aria-hidden="true" />
+      <S.Spinner $inline={inline} aria-hidden="true" />
     </S.SpinnerContainer>
   );
 }

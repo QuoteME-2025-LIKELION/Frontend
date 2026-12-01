@@ -35,6 +35,14 @@ export default function Archive() {
   const pickerYearId = useId();
   const navigate = useNavigate();
   const location = useLocation();
+  const handleBack = () => {
+    if (location.state?.backToPrevious === true) navigate(-1);
+    else navigate("/home", { replace: true });
+  };
+  const selectTab = (tabPath: string) => {
+    if (location.pathname === tabPath) return;
+    navigate(tabPath, { replace: true, state: location.state });
+  };
   const path = location.pathname.split("/").pop();
   const isCalendarTab = path === "archive";
   const hasMonthNavigation = isCalendarTab || path === "my-quotes" || path === "bookmarks";
@@ -135,7 +143,7 @@ export default function Archive() {
           <S.HeaderButton
             type="button"
             aria-label="홈으로 돌아가기"
-            onClick={() => navigate("/home")}
+            onClick={handleBack}
           >
             <svg
               aria-hidden="true"
@@ -257,21 +265,21 @@ export default function Archive() {
         <S.ContentArea>
           <S.Menu>
             <S.Btn
-              onClick={() => navigate("/archive")}
+              onClick={() => selectTab("/archive")}
               aria-current={path === "archive" ? "page" : undefined}
               $active={path === "archive"}
             >
               전체보기
             </S.Btn>
             <S.Btn
-              onClick={() => navigate("/archive/my-quotes")}
+              onClick={() => selectTab("/archive/my-quotes")}
               aria-current={path === "my-quotes" ? "page" : undefined}
               $active={path === "my-quotes"}
             >
               나의 명언
             </S.Btn>
             <S.Btn
-              onClick={() => navigate("/archive/bookmarks")}
+              onClick={() => selectTab("/archive/bookmarks")}
               aria-current={path === "bookmarks" ? "page" : undefined}
               $active={path === "bookmarks"}
             >
