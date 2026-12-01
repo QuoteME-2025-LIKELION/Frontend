@@ -10,6 +10,7 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/heic",
 ]);
 
+// 프로필 이미지 업로드 전에 허용 형식과 파일 크기를 검사한다.
 export function validateProfileImage(file: Pick<File, "name" | "type" | "size">) {
   // MIME 정보를 제공하지 않는 브라우저에서는 확장자로 사전 검사한다.
   // 실제 파일 형식의 최종 검증은 서버에서 수행한다.

@@ -27,6 +27,7 @@ interface NewQuoteProps {
   onSubmittingChange?: (pending: boolean) => void;
 }
 
+// 게시 전 친구를 태그하거나 기존 명언의 태그와 요청을 수정한다.
 export default function NewQuote({
   quote,
   mode = "create",

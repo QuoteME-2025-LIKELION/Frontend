@@ -1,8 +1,4 @@
-/**
- * 날짜 문자열 또는 Date 객체를 'dec 12 금요일' 형식으로 변환하는 함수
- * @param dateInput - 변환할 날짜 (string 또는 Date)
- * @returns 포맷팅된 날짜 문자열 (e.g., 'dec 12 금요일')
- */
+// 홈 명언 카드에 쓰는 영문 월·일·한국어 요일을 한 문자열로 만든다.
 export const formatCustomDate = (dateInput: string | Date): string => {
   let date: Date;
 

@@ -3,6 +3,7 @@ import axios from "axios";
 export const GROUP_JOIN_REQUEST_PENDING_MESSAGE =
   "이미 가입 요청 중인 그룹입니다.";
 
+// 서버의 중복 가입 요청 응답을 일반 가입 실패와 구분해 안내한다.
 export function getGroupJoinRequestErrorMessage(error: unknown) {
   if (
     axios.isAxiosError<{ resultCode?: string; message?: string }>(error) &&

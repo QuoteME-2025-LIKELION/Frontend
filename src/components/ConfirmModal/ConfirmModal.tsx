@@ -25,27 +25,7 @@ interface ConfirmModalProps {
   lines?: string[];
 }
 
-/**
- * 취소, 확인 버튼이 있는 모달 컴포넌트
- * 실제 페이지에 사용할 땐 isVisible 등의 상태로 조건부 렌더링
- * @param props
- * @param props.question - 모달에 표시될 질문 텍스트
- * @param props.onClose - 모달 외부 및 취소 버튼 클릭 시 호출되는 모달 닫기 함수 (setIsVisible(false) 등)
- * @param props.onConfirm - 확인 버튼 클릭 시 호출되는 함수
- * @param props.nickname - 텍스트 중 앞쪽에 표시될 닉네임 or 그룹명 (선택 사항)
- * @param props.nickname2 - 텍스트 중 뒤쪽에 표시될 닉네임 or 그룹명 (선택 사항)
- * @param props.question2 - nickname2가 있을 때 그 뒤에 표시될 질문 텍스트 (선택 사항)
- * @param props.showOverlay - 오버레이 표시 여부 (기본값: true)
- * @example
- * <ConfirmModal
- *   nickname="듀듀"
- *   question="님을"
- *   nickname2="무니니"
- *   question2="에 초대할까요?"
- *   onClose={() => {}}
- *   onConfirm={() => {}}
- * />
- */
+// 확인·취소를 처리하며 저장 중에는 호출자가 열린 상태를 유지할 수 있다.
 export default function ConfirmModal({
   question,
   onClose,
@@ -87,6 +67,7 @@ export default function ConfirmModal({
     []
   );
 
+  // 닫기 애니메이션을 마친 뒤 한 번만 확인 또는 취소 동작을 실행한다.
   const scheduleAction = (action: () => void) => {
     if (isClosing || closingTimer.current !== null) return;
 

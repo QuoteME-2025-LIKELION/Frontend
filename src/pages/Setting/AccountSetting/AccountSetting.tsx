@@ -60,6 +60,7 @@ function formatBirthYear(year: number | null) {
   return year ? `${year}년` : "";
 }
 
+// 계정 정보 조회와 성별·출생연도 편집 및 소셜 연동을 관리한다.
 export default function AccountSetting() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -124,6 +125,7 @@ export default function AccountSetting() {
     return () => window.cancelAnimationFrame(frame);
   }, [sheetType]);
 
+  // 계정 저장에 필요한 값이 비어 있으면 요청 전에 해당 선택 시트를 연다.
   const saveAccount = async () => {
     if (!accountProfile || saving.current) return;
     if (!accountProfile.email) {

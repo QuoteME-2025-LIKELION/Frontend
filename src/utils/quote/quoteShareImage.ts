@@ -8,7 +8,7 @@ export interface QuoteShareData {
 
 export const SHARE_IMAGE_SIZE = { width: 1080, height: 1350 } as const;
 
-/** 날짜만 있는 문자열은 브라우저 시간대에 따라 전날로 바뀌지 않게 해석한다. */
+// 날짜만 있는 입력을 해석할 때 브라우저 시간대로 인해 전날로 밀리는 것을 방지한다.
 export function getShareDate(date: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|T| )/.exec(date);
   if (!match) throw new Error("명언 작성일을 확인할 수 없습니다.");
@@ -24,13 +24,14 @@ export function getShareDate(date: string) {
   };
 }
 
+// 유효한 출생연도가 있을 때만 공유 이미지의 작성자 표기에 덧붙인다.
 export function getShareAuthor(name: string, birthYear: QuoteShareData["authorBirthYear"]) {
   const year = String(birthYear ?? "");
   return /^\d{4}$/.test(year) && Number(year) >= 1900 && Number(year) <= new Date().getFullYear()
     ? `${name} (${year}~)` : name;
 }
 
-/** 단어 경계를 우선하며 긴 단어/이모지는 코드포인트 경계로 줄바꿈한다. */
+// 글자 폭을 기준으로 단어를 줄바꿈하고 긴 단어는 코드포인트 경계에서 나눈다.
 export function wrapShareText(text: string, maxWidth: number, measure: (text: string) => number, preferWords = true): string[] {
   const lines: string[] = [];
   for (const paragraph of text.split(/\r?\n/)) {
@@ -61,7 +62,7 @@ function loadBackground() {
   });
 }
 
-/** 사용자 제공 배경 위에 실제 명언 데이터만 그린다. 화면 버튼/원문 일기는 포함하지 않는다. */
+// 공유 배경에 명언·작성자·태그를 배치해 PNG를 만든다.
 export async function createQuoteShareImage(data: QuoteShareData): Promise<Blob> {
   // 저장된 원문은 유지하고, 이미지에서는 입력 개행 대신 폭에 맞춰 다시 줄바꿈한다.
   const content = data.content.replace(/\s+/gu, " ").trim();

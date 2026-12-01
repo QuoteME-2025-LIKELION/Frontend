@@ -12,7 +12,6 @@ import {
   useAcceptFriendRequestMutation,
   useCancelFriendRequestMutation,
   useFriendRequestsQuery,
-  useFriendSearchQuery,
   useFriendsQuery,
   useRejectFriendRequestMutation,
   useRequestFriendMutation,
@@ -26,7 +25,6 @@ import {
   useRejectGroupInvitationMutation,
   useRequestJoinGroupMutation,
 } from "@/hooks/queries/useGroupQueries";
-import useDebounce from "@/hooks/ui/useDebounce";
 import type { Friend } from "@/types/friend.type";
 import type { Group } from "@/types/group.type";
 import { getGroupInvitationErrorMessage } from "@/utils/groupInvitationError";
@@ -40,25 +38,10 @@ import FriendRequestSection from "../components/FriendRequestSection";
 import GroupInvitationSection from "../components/GroupInvitationSection";
 import GroupListSection from "../components/GroupListSection";
 import * as S from "../FriendGroup.styles";
+import { isValidFriend, isValidGroup } from "../friendGroupListEntries";
+import { useFriendGroupSearch } from "../hooks/useFriendGroupSearch";
 
-const isValidFriend = (data: unknown): data is Friend => {
-  if (typeof data !== "object" || data === null) {
-    return false;
-  }
-
-  const friend = data as Partial<Friend>;
-  return typeof friend.id === "number" && typeof friend.nickname === "string";
-};
-
-const isValidGroup = (data: unknown): data is Group => {
-  if (typeof data !== "object" || data === null) {
-    return false;
-  }
-
-  const group = data as Partial<Group>;
-  return typeof group.id === "number" && typeof group.name === "string";
-};
-
+// 친구·그룹을 검색하고 보낸 요청과 받은 요청을 처리한다.
 export default function FriendGroupAdd() {
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -77,8 +60,16 @@ export default function FriendGroupAdd() {
   const [pendingCancellationId, setPendingCancellationId] = useState<
     number | null
   >(null);
-  const [keyword, setKeyword] = useState("");
-  const debouncedKeyword = useDebounce<string>(keyword.trim(), 500);
+  const {
+    keyword,
+    setKeyword,
+    searchTerm,
+    showSearchSpinner,
+    showSearchError,
+    searchFailed,
+    searchResultGroups,
+    searchResultMembers,
+  } = useFriendGroupSearch();
   const [pendingFriendRequestId, setPendingFriendRequestId] = useState<
     number | null
   >(null);
@@ -98,25 +89,14 @@ export default function FriendGroupAdd() {
 
   const { data: groups = [] } = useMyGroupsQuery();
   const { data: friends = [] } = useFriendsQuery();
-  const { data: friendRequests = [] } = useFriendRequestsQuery(!keyword.trim());
-  const { data: groupInvitations = [] } = useGroupInvitationsQuery(!keyword.trim());
+  const { data: friendRequests = [] } = useFriendRequestsQuery(!searchTerm);
+  const { data: groupInvitations = [] } = useGroupInvitationsQuery(!searchTerm);
   const { data: sentGroupRequests = [] } = useGroupSentJoinRequestsQuery();
   const {
     mutateAsync: cancelGroupJoinRequest,
     isPending: groupCancellationPending,
   } = useCancelGroupJoinRequestMutation();
   const groupCancellationLock = useRef(false);
-  const searchTerm = keyword.trim();
-  const isCurrentSearch = Boolean(searchTerm) && searchTerm === debouncedKeyword;
-  const {
-    data: searchResult,
-    isLoading: isSearchLoading,
-    isError: isSearchError,
-  } = useFriendSearchQuery(debouncedKeyword, isCurrentSearch);
-  const showSearchSpinner =
-    Boolean(searchTerm) && (!isCurrentSearch || isSearchLoading);
-  const showSearchError = isCurrentSearch && isSearchError;
-  const searchFailed = showSearchError && searchResult === undefined;
   const { mutateAsync: cancelFriendRequest } = useCancelFriendRequestMutation();
   const { mutateAsync: requestFriend } = useRequestFriendMutation();
   const { mutateAsync: acceptFriendRequest } = useAcceptFriendRequestMutation();
@@ -136,20 +116,6 @@ export default function FriendGroupAdd() {
   const myGroupIdSet = useMemo(
     () => new Set(groupsList.map((group) => group.id)),
     [groupsList]
-  );
-  const searchResultGroups = useMemo(
-    () =>
-      Array.isArray(searchResult?.groups)
-        ? searchResult.groups.filter(isValidGroup)
-        : [],
-    [searchResult]
-  );
-  const searchResultMembers = useMemo(
-    () =>
-      Array.isArray(searchResult?.members)
-        ? searchResult.members.filter(isValidFriend)
-        : [],
-    [searchResult]
   );
 
   const handleRequestFriend = useCallback(

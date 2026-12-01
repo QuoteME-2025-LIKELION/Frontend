@@ -2,10 +2,7 @@ import { useEffect } from "react";
 
 import useAuthStore from "@/stores/useAuthStore";
 
-/**
- * 앱 시작 시 필요한 인증/알림 초기화 흐름
- * bootstrap hook으로 분리
- */
+// 라우트가 인증 여부를 확인하기 전에 저장된 로그인 상태를 복원한다.
 export function useInitializeApp() {
   const { isLoading, initializeAuth } = useAuthStore();
 

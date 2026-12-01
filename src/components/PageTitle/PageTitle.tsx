@@ -5,7 +5,7 @@ interface PageTitleProps {
   heading?: boolean;
 }
 
-/** 문서 제목과, 화면에 제목이 없는 경우에만 숨김 h1을 제공한다. */
+// 문서 제목을 설정하고 화면에 제목이 없을 때 숨김 제목을 제공한다.
 export default function PageTitle({ title, heading = false }: PageTitleProps) {
   return (
     <>

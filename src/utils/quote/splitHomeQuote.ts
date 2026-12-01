@@ -1,3 +1,4 @@
+// 긴 명언은 가운데까지의 마지막 공백에서 나누며, 공백이 없으면 가운데에서 나눈다.
 export function splitHomeQuote(content: string): [string, string] {
   const displayText = content.replace(/\s+/gu, " ").trim();
   const points = Array.from(displayText);

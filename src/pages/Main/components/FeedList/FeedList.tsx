@@ -1,6 +1,5 @@
 import axios from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode, UIEvent } from "react";
 
 import type { QuoteFeedItem, UnwrittenMember } from "@/api/quoteApi";
 import funnelIcon from "@/assets/icons/quote-feed/funnel.svg";
@@ -24,6 +23,7 @@ import { type ModerationTarget } from "@/types/moderation.type";
 import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
 
 import * as S from "./FeedList.styles";
+import ScrollableFeed from "./ScrollableFeed";
 
 interface QuotesItem extends QuoteFeedItem {
   createDate?: string;
@@ -47,6 +47,7 @@ type FeedListProps = {
   emptyMessage?: string | null;
 };
 
+// 홈에서 다른 사람의 명언을 보여주고 그룹 선택과 카드 동작을 관리한다.
 export default function FeedList({
   date,
   otherQuotes,
@@ -175,23 +176,15 @@ export default function FeedList({
     setBookmarkOverrides((prev) => ({ ...prev, [quoteId]: !isBookmarked }));
 
     try {
-      if (isBookmarked) {
-        await unbookmarkQuote(quoteId);
-        setBookmarkOverrides((prev) => {
-          const next = { ...prev };
-          delete next[quoteId];
-          return next;
-        });
-        setToastMessage("북마크를 해제했어요.");
-      } else {
-        await bookmarkQuote(quoteId);
-        setBookmarkOverrides((prev) => {
-          const next = { ...prev };
-          delete next[quoteId];
-          return next;
-        });
-        setToastMessage("북마크에 추가했어요.");
-      }
+      if (isBookmarked) await unbookmarkQuote(quoteId);
+      else await bookmarkQuote(quoteId);
+
+      setBookmarkOverrides((previous) => {
+        const next = { ...previous };
+        delete next[quoteId];
+        return next;
+      });
+      setToastMessage(isBookmarked ? "북마크를 해제했어요." : "북마크에 추가했어요.");
     } catch (err) {
       setBookmarkOverrides((prev) => ({ ...prev, [quoteId]: isBookmarked }));
       console.error("북마크 처리 실패:", err);
@@ -431,48 +424,6 @@ export default function FeedList({
   );
 }
 
-function ScrollableFeed({ children }: { children: ReactNode }) {
-  const indicatorRef = useRef<HTMLSpanElement>(null);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (hideTimer.current !== null) clearTimeout(hideTimer.current);
-    },
-    []
-  );
-
-  const showScrollIndicator = (event: UIEvent<HTMLDivElement>) => {
-    const { clientHeight, scrollHeight, scrollTop } = event.currentTarget;
-    const indicator = indicatorRef.current;
-    const scrollRange = scrollHeight - clientHeight;
-    if (!indicator || scrollRange <= 0) return;
-
-    const trackHeight = Math.max(0, clientHeight - 8);
-    const thumbHeight = Math.min(
-      trackHeight,
-      Math.max(24, (trackHeight * clientHeight) / scrollHeight)
-    );
-    const progress = Math.max(0, Math.min(1, scrollTop / scrollRange));
-    indicator.style.height = `${thumbHeight}px`;
-    indicator.style.transform = `translateY(${progress * (trackHeight - thumbHeight)}px)`;
-    indicator.dataset.visible = "";
-
-    if (hideTimer.current !== null) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => {
-      delete indicator.dataset.visible;
-      hideTimer.current = null;
-    }, 500);
-  };
-
-  return (
-    <S.FeedViewport>
-      <S.FeedList onScroll={showScrollIndicator}>{children}</S.FeedList>
-      <S.ScrollIndicator ref={indicatorRef} aria-hidden="true" />
-    </S.FeedViewport>
-  );
-}
-
 interface FeedListItemProps {
   quote: QuotesItem;
   index: number;
@@ -486,6 +437,7 @@ interface FeedListItemProps {
   onModerate: (kind: "report" | "block", target: ModerationTarget) => void;
 }
 
+// 명언 상태에 맞는 카드 동작과 내 태그 요청 상태를 연결한다.
 function FeedListItem({
   quote,
   index,

@@ -1,4 +1,4 @@
-/** public에 있는 기존 남색 Q 이미지를 기본 프로필로 재사용한다. */
+// 프로필 사진이 없을 때 공용 남색 Q 이미지를 표시한다.
 export default function DefaultProfileImage({ size = 80 }: { size?: number }) {
   return (
     <img

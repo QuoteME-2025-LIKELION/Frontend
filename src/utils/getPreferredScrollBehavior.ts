@@ -1,4 +1,4 @@
-/** 명시적 JS 스크롤도 기기의 동작 줄이기 설정을 따른다. */
+// 코드에서 스크롤을 이동할 때 기기의 모션 감소 설정을 반영한다.
 export function getPreferredScrollBehavior(): ScrollBehavior {
   return typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&

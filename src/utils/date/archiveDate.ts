@@ -1,4 +1,4 @@
-/** 기존 달력과 같이 브라우저의 현지 날짜를 기준으로 비교한다. */
+// 브라우저의 현지 날짜를 기준으로 오늘보다 뒤인지 확인한다.
 export function isFutureArchiveDate(date: Date, today = new Date()) {
   return (
     new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() >
@@ -6,7 +6,7 @@ export function isFutureArchiveDate(date: Date, today = new Date()) {
   );
 }
 
-/** 월말을 보정하고, 자동 선택되는 날짜가 오늘을 넘지 않도록 한다. */
+// 이전 선택일을 새 월에 옮기고 월말이나 오늘을 넘으면 보정한다.
 export function getArchiveDateInMonth(
   baseDate: Date,
   year: number,
@@ -24,13 +24,13 @@ export function getArchiveDateInMonth(
     : candidate;
 }
 
-/** 날짜가 아닌 월 단위로 미래 이동을 검사한다. */
+// 일을 제외하고 대상 월이 현재 월보다 뒤인지 확인한다.
 export function isFutureArchiveMonth(date: Date, today = new Date()) {
   return new Date(date.getFullYear(), date.getMonth(), 1).getTime() >
     new Date(today.getFullYear(), today.getMonth(), 1).getTime();
 }
 
-/** 연도 이동 시 올해의 미래 월은 현재 월로 보정하고 미래 연도는 차단한다. */
+// 연도를 바꿀 때 올해의 미래 월은 현재 월로 보정하고 미래 연도는 막는다.
 export function getArchiveMonthInYear(baseMonth: Date, year: number, today = new Date()) {
   if (year > today.getFullYear()) return null;
   const month = year === today.getFullYear()

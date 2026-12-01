@@ -2,6 +2,7 @@ import type { QuoteTagRequest } from "@/api/quoteApi";
 import type { QuoteTag } from "@/types/feed.type";
 import type { Friend } from "@/types/friend.type";
 
+// 친구와 기존 태그, 태그 요청자를 합치고 게시자 본인은 후보에서 제외한다.
 export function getTagCandidates(
   friends: Friend[],
   tags: QuoteTag[],
@@ -30,6 +31,7 @@ export function getTagCandidates(
     .filter((member) => member.id !== selfId);
 }
 
+// 선택한 일반 태그가 수락된 친구 또는 이미 태그된 회원인지 확인한다.
 export function hasInvalidTagSelection(
   selectedIds: number[], friends: Friend[], tags: QuoteTag[], selfId: number
 ) {

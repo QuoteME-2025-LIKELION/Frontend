@@ -1,3 +1,4 @@
+// 소셜 로그인이나 계정 연동 실패 사유를 화면 안내 문구로 변환한다.
 export function getOAuthFailureMessage(reason: string | null) {
   switch (reason) {
     case "account_not_found": return "가입된 계정이 없어요.";
@@ -8,6 +9,7 @@ export function getOAuthFailureMessage(reason: string | null) {
   }
 }
 
+// 콜백 파라미터에서 이동 경로와 로그인 또는 계정 연동 결과를 결정한다.
 export function resolveOAuthCallback(params: URLSearchParams) {
   const linked = params.get("linked");
   if (linked === "google" || linked === "kakao") {

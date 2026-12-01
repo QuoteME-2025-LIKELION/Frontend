@@ -9,6 +9,7 @@ interface Props {
   onBlock: () => void;
 }
 
+// 명언 작성자에게 사용할 수 있는 신고·삭제·차단 동작을 표시한다.
 export default function UserActionsMenu({ authorName, onReport, onDelete, onBlock }: Props) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);

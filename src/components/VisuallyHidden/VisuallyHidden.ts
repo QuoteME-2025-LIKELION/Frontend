@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 
-/** 화면 배치에 영향을 주지 않고 보조기기에 텍스트를 제공한다. */
+// 화면 배치에 영향을 주지 않고 보조기기에 텍스트를 제공한다.
 const VisuallyHidden = styled.span`
   position: absolute;
   width: 1px;
