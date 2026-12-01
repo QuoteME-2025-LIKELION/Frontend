@@ -39,11 +39,14 @@ export default function RecommendList({
     isFetching,
     refetch,
   } = useQuoteSummaryQuery(content, aiRequestState === "available");
-  const recommendationTexts = summaryData?.summaries?.length
-    ? summaryData.summaries
-    : summaryData?.summary
-      ? [summaryData.summary]
-      : [];
+  const recommendationTexts =
+    isFetching || isError
+      ? []
+      : summaryData?.summaries?.length
+        ? summaryData.summaries
+        : summaryData?.summary
+          ? [summaryData.summary]
+          : [];
   const quotes = recommendationTexts.map((text, index) => ({
     id: index + 1,
     text,

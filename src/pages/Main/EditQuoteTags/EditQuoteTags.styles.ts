@@ -35,6 +35,11 @@ export const Container = styled.div`
   position: relative;
 `;
 
+export const Status = styled.p`
+  padding: 2rem 1.5rem;
+  text-align: center;
+`;
+
 export const Toggle = styled.dialog<{ $active: boolean }>`
   > button {
     flex-shrink: 0;

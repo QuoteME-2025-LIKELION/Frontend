@@ -13,6 +13,7 @@ import {
 import { useImageShare } from "@/hooks/share/useImageShare";
 import useAnimatedToggle from "@/hooks/ui/useAnimatedToggle";
 import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
+import { resolveOwnQuote } from "@/utils/quote/resolveOwnQuote";
 
 import DateHeader from "./components/DateHeader/DateHeader";
 import FeedList from "./components/FeedList/FeedList";
@@ -53,37 +54,7 @@ export default function Home() {
     isLoading: isGroupsLoading,
     isSuccess: isGroupsReady,
   } = useMyGroupsQuery();
-  const apiMyQuote = quotesData?.myQuotes[0] || null;
-  const archiveMyQuote = myProfile?.nickname
-    ? archiveQuotes.find(
-        (quote) =>
-          quote.authorName === myProfile.nickname ||
-          quote.authorNickname === myProfile.nickname
-      )
-    : undefined;
-  const myQuote =
-    apiMyQuote?.content || !archiveMyQuote
-      ? apiMyQuote
-      : {
-          id: archiveMyQuote.id,
-          content: archiveMyQuote.content,
-          groupName: apiMyQuote?.groupName ?? "아직 그룹이 없습니다.",
-          authorNickname:
-            archiveMyQuote.authorName ??
-            archiveMyQuote.authorNickname ??
-            apiMyQuote?.authorNickname ??
-            "사용자",
-          birthYear:
-            String(archiveMyQuote.authorBirthYear ?? apiMyQuote?.birthYear ?? 0),
-          createDate: archiveMyQuote.createDate,
-          taggedNicknames:
-            archiveMyQuote.taggedMemberNames ??
-            archiveMyQuote.taggedMembers ??
-            apiMyQuote?.taggedNicknames ??
-            [],
-          tags: archiveMyQuote.tags ?? apiMyQuote?.tags,
-          isBookmarked: archiveMyQuote.isBookmarked ?? apiMyQuote?.isBookmarked,
-        };
+  const myQuote = resolveOwnQuote(quotesData?.myQuotes, archiveQuotes);
   const otherQuotes = (feedData?.items ?? []).map((quote) => {
     const detail = quotesData?.otherQuotes.find((item) => item.id === quote.id);
     return {
@@ -149,7 +120,9 @@ export default function Home() {
             myQuote={myQuote}
             onShare={executeShare}
             onEditTags={() =>
-              navigate("/fix", { state: { date: displayDate, fromFeed: true } })
+              navigate("/fix", {
+                state: { date: displayDate, quoteId: myQuote?.id, fromFeed: true },
+              })
             }
           />
         )}

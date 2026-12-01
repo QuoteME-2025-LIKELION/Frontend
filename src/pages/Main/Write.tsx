@@ -29,6 +29,7 @@ export default function Write() {
   const [createdQuote, setCreatedQuote] = useState<CreatedQuote | null>(null);
   const [draftText, setDraftText] = useState("");
   const [diaryText, setDiaryText] = useState("");
+  const [isPublishing, setIsPublishing] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
   const {
     data: aiUsage,
@@ -47,13 +48,21 @@ export default function Write() {
     diaryText.trim().length > 0 ||
     createdQuote !== null ||
     activeStep !== "write";
+  const leaveWrite = () => {
+    if (location.state?.backToPrevious === true || returnTo === "/notification") {
+      navigate(-1);
+    } else {
+      navigate(returnTo, { replace: true });
+    }
+  };
   const handleClose = () => {
+    if (isPublishing) return;
     if (hasDraft) {
       setShowExitModal(true);
       return;
     }
 
-    navigate(returnTo);
+    leaveWrite();
   };
 
   return (
@@ -70,7 +79,7 @@ export default function Write() {
             confirmColor="danger"
             variant="card"
             onClose={() => setShowExitModal(false)}
-            onConfirm={() => navigate(returnTo)}
+            onConfirm={leaveWrite}
           />
         )}
         {activeStep === "write" && (
@@ -128,6 +137,7 @@ export default function Write() {
           {activeStep === "tag" && createdQuote && (
             <NewQuote
               quote={createdQuote}
+              onSubmittingChange={setIsPublishing}
               onBack={() =>
                 setActiveStep(quoteSource === "ai" ? "recommend" : "write")
               }

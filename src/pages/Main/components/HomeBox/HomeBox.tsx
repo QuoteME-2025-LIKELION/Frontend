@@ -147,7 +147,7 @@ export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxP
             return;
           }
 
-          navigate("/write");
+          navigate("/write", { state: { backToPrevious: true } });
         }}
       >
         <S.Day>{day}</S.Day>
@@ -202,7 +202,7 @@ export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxP
             <>
               <S.AuthorDivider />
               <S.AuthorText>
-                {myQuote.authorNickname}({myQuote.birthYear}~)
+                {myQuote.authorNickname}{myQuote.birthYear && `(${myQuote.birthYear}~)`}
               </S.AuthorText>
             </>
           )}
@@ -225,7 +225,7 @@ export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxP
             aria-label="공유하기"
             $hidden={!hasFeed}
             onClick={handleShare}
-            disabled={!hasFeed}
+            disabled={!hasFeed || !onShare}
           >
             <img src={shareIcon} alt="" />
           </S.IconButton>

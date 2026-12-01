@@ -64,6 +64,26 @@ test('tag editing returns to the parent flow only after a successful save', asyn
   assert.deepEqual(events, ['failed', 'saved', 'returned']);
 });
 
+test('tag editing blocks duplicate requests until the current save settles', async () => {
+  let finish;
+  let calls = 0;
+  const states = [];
+  globalThis.__saveQuoteTags = () => {
+    calls++;
+    return new Promise(resolve => { finish = resolve; });
+  };
+  render({ data: [], isSuccess: true }, 'fix', {}, {}, {
+    onSubmittingChange: (pending) => states.push(pending),
+  });
+  const save = submit().onClick();
+  await submit().onClick();
+  assert.equal(calls, 1);
+  assert.deepEqual(states, [true]);
+  finish();
+  await save;
+  assert.deepEqual(states, [true, false]);
+});
+
 test('friend lookup failure announces a toast without exposing a retry button or a false empty state', () => {
   const html = render({ isError: true });
   assert.match(html, /role="status">태그 정보를 불러오지 못했어요/);

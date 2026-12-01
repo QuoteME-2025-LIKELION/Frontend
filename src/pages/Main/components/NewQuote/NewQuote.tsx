@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import tagCheckboxCheckedIcon from "@/assets/icons/quote-feed/tag-checkbox-checked.svg";
@@ -24,6 +24,7 @@ interface NewQuoteProps {
   mode?: "create" | "fix"; // fix일 때만 명시적으로 추가하도록
   onBack?: () => void;
   onSaved?: () => void;
+  onSubmittingChange?: (pending: boolean) => void;
 }
 
 export default function NewQuote({
@@ -31,7 +32,9 @@ export default function NewQuote({
   mode = "create",
   onBack,
   onSaved,
+  onSubmittingChange,
 }: NewQuoteProps) {
+  const submissionLock = useRef(false);
   const [selectedIdsDraft, setSelectedIdsDraft] = useState<number[] | null>(
     null
   );
@@ -91,7 +94,7 @@ export default function NewQuote({
   const navigate = useNavigate();
 
   const handleSubmit = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || submissionLock.current) return;
     if (mode === "create") {
       const error = getQuoteInputError(quote.content, "quote") ??
         (typeof quote.originalContent === "string"
@@ -125,8 +128,20 @@ export default function NewQuote({
       setShowErrorToast(true);
       return;
     }
-    if (mode === "create") {
-      try {
+    const quoteId = quote.id;
+    if (mode === "fix" && quoteId === undefined) {
+      setErrorMessage("유효하지 않은 명언입니다.");
+      setShowErrorToast(true);
+      return;
+    }
+
+    submissionLock.current = true;
+    onSubmittingChange?.(true);
+    try {
+      if (mode === "fix" && quoteId !== undefined) {
+        await saveTags({ quoteId, selectedIds, requests: tagRequests });
+        onSaved?.();
+      } else {
         await createQuote({
           content: quote.content,
           originalContent: quote.originalContent,
@@ -135,26 +150,16 @@ export default function NewQuote({
           authorBirthYear: quote.authorBirthYear,
           taggedMemberIds: selectedIds,
         });
-        navigate("/home");
-      } catch {
-        setErrorMessage("글 작성에 실패했어요.");
-        setShowErrorToast(true);
+        navigate("/home", { replace: true });
       }
-    } else {
-      // fix mode
-      if (quote.id === undefined) {
-        setErrorMessage("유효하지 않은 명언입니다.");
-        setShowErrorToast(true);
-        return;
-      }
-
-      try {
-        await saveTags({ quoteId: quote.id, selectedIds, requests: tagRequests });
-        onSaved?.();
-      } catch {
-        setErrorMessage("태그 저장이 완료되지 않았어요.");
-        setShowErrorToast(true);
-      }
+    } catch {
+      setErrorMessage(
+        mode === "fix" ? "태그 저장이 완료되지 않았어요." : "글 작성에 실패했어요."
+      );
+      setShowErrorToast(true);
+    } finally {
+      submissionLock.current = false;
+      onSubmittingChange?.(false);
     }
   };
 
@@ -282,7 +287,7 @@ export default function NewQuote({
       </S.TagBox>
       <S.ActionBar $single={mode === "fix"}>
         {mode === "create" && (
-          <S.ActionButton type="button" onClick={onBack}>
+          <S.ActionButton type="button" disabled={isSubmitting} onClick={onBack}>
             뒤로가기
           </S.ActionButton>
         )}
@@ -291,7 +296,9 @@ export default function NewQuote({
           disabled={isSubmitting || !areFriendsReady || !isProfileReady || (mode === "fix" && !areRequestsReady)}
           onClick={handleSubmit}
         >
-          {mode === "create" ? "게시하기" : "수정하기"}
+          {mode === "create"
+            ? (isSubmitting ? "게시 중…" : "게시하기")
+            : (isSubmitting ? "저장 중…" : "수정하기")}
         </S.ActionButton>
       </S.ActionBar>
     </S.Container>
