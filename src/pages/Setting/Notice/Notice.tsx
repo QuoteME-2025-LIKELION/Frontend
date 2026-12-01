@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import type { NoticeSummary } from "@/api/noticeApi";
 import Header from "@/components/Header/Header";
@@ -21,6 +21,7 @@ function isImportantNotice(notice: NoticeSummary) {
 
 export default function Notice() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { data: notices, isError, isPending } = useNoticesQuery();
   const [visibleNewsCount, setVisibleNewsCount] = useState(INITIAL_NEWS_COUNT);
 
@@ -34,6 +35,11 @@ export default function Notice() {
   );
   const visibleNews = newsNotices.slice(0, visibleNewsCount);
 
+  const handleBack = () => {
+    if (state?.backToPrevious === true) navigate(-1);
+    else navigate("/home", { replace: true });
+  };
+
   return (
     <>
       <PageTitle title="공지사항" />
@@ -43,13 +49,13 @@ export default function Notice() {
           showXBtn={false}
           title="공지사항"
           backgroundColor="primary"
-          onClickBackBtn={() => navigate("/home")}
+          onClickBackBtn={handleBack}
         />
         {isPending && (
           <S.Empty role="status">공지사항을 불러오는 중입니다.</S.Empty>
         )}
         <ToastModal errorMessage={isError ? "공지사항을 불러오지 못했어요." : ""} />
-        {!isPending && !isError && (
+        {notices !== undefined && (
           <>
             <S.TopSection>
               <S.SectionTitle $light>중요 공지</S.SectionTitle>

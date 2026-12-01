@@ -166,7 +166,10 @@ export default function HomeSideMenu({
             >
               알림 설정
             </S.ToggleBtn>
-            <S.ToggleBtn type="button" onClick={() => navigate("/notices")}>
+            <S.ToggleBtn
+              type="button"
+              onClick={() => navigate("/notices", { state: { backToPrevious: true } })}
+            >
               공지사항
             </S.ToggleBtn>
           </S.ToggleBtnBox>
