@@ -112,7 +112,9 @@ export const PickerGrid = styled.div`
 `;
 
 export const PickerColumn = styled.div`
-  height: 7.875rem;
+  --picker-column-height: 7.875rem;
+  --picker-option-height: 1.75rem;
+  height: var(--picker-column-height);
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
@@ -120,7 +122,7 @@ export const PickerColumn = styled.div`
   flex-direction: column;
   align-items: center;
   gap: 0.875rem;
-  padding: 2.375rem 0;
+  padding: calc((var(--picker-column-height) - var(--picker-option-height)) / 2) 0;
 
   &::-webkit-scrollbar {
     display: none;
@@ -129,7 +131,7 @@ export const PickerColumn = styled.div`
 
 export const PickerOption = styled.button<{ $selected?: boolean }>`
   width: 100%;
-  min-height: 1.75rem;
+  min-height: var(--picker-option-height);
   scroll-snap-align: center;
   ${theme.fonts.batang};
   color: ${({ $selected }) =>

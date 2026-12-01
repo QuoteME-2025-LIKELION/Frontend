@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import ToastModal from "@/components/ToastModal/ToastModal";
@@ -87,6 +88,24 @@ export default function ReminderTimePicker({
   const minuteOptions = [...new Set([...MINUTE_OPTIONS, value.minute])].sort(
     (first, second) => first - second
   );
+
+  useEffect(() => {
+    // 모달이 열린 뒤 선택 항목을 재고 시트가 아닌 각 열만 움직인다.
+    const frame = window.requestAnimationFrame(() => {
+      const selectedOptions = dialogRef.current?.querySelectorAll<HTMLButtonElement>(
+        'button[aria-pressed="true"]'
+      );
+      selectedOptions?.forEach((option) => {
+        const column = option.parentElement;
+        if (!column) return;
+        const optionRect = option.getBoundingClientRect();
+        const columnRect = column.getBoundingClientRect();
+        column.scrollTop +=
+          optionRect.top - columnRect.top + (optionRect.height - columnRect.height) / 2;
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [dialogRef]);
 
   return (
     <S.PickerOverlay
