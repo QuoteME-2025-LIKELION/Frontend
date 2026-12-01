@@ -71,7 +71,9 @@ export default function FeedList({
   const [pendingBookmarkIds, setPendingBookmarkIds] = useState<
     Record<number, boolean>
   >({});
-  const { mutateAsync: requestQuoteTag } = useRequestQuoteTagMutation();
+  const { mutateAsync: requestQuoteTag, isPending: isTagRequestPending } =
+    useRequestQuoteTagMutation();
+  const tagRequestInFlight = useRef(false);
   const { mutateAsync: bookmarkQuote } = useBookmarkQuoteMutation();
   const { mutateAsync: unbookmarkQuote } = useUnbookmarkQuoteMutation();
   const { mutateAsync: pokeFriend } = usePokeFriendMutation();
@@ -132,14 +134,16 @@ export default function FeedList({
   };
 
   const closeTagRequestConfirm = () => {
+    if (tagRequestInFlight.current) return;
     setTagRequestQuoteId(null);
   };
 
   const handleRequest = async () => {
-    if (tagRequestQuoteId === null) {
+    if (tagRequestQuoteId === null || tagRequestInFlight.current) {
       return;
     }
 
+    tagRequestInFlight.current = true;
     try {
       await requestQuoteTag(tagRequestQuoteId);
       setToastMessage("태그가 요청되었습니다.");
@@ -156,6 +160,7 @@ export default function FeedList({
         setToastMessage("태그 요청에 실패했습니다.");
       }
     } finally {
+      tagRequestInFlight.current = false;
       closeTagRequestConfirm();
     }
   };
@@ -266,7 +271,9 @@ export default function FeedList({
             "태그를 요청할까요?",
           ]}
           cancelText="취소"
-          confirmText="요청하기"
+          confirmText={isTagRequestPending ? "요청 중…" : "요청하기"}
+          busy={isTagRequestPending}
+          keepOpenOnConfirm
           confirmColor="primary"
           onClose={closeTagRequestConfirm}
           onConfirm={handleRequest}
