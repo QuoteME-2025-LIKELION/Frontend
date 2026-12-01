@@ -7,6 +7,7 @@ import { useQuotesByDateQuery } from "@/hooks/queries/useQuoteQueries";
 import useAnimatedToggle from "@/hooks/ui/useAnimatedToggle";
 import useModalDialog from "@/hooks/ui/useModalDialog";
 import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
+import { getNotificationFeedPath } from "@/utils/notification/getNotificationFeedPath";
 
 import * as S from "./EditQuoteTags.styles";
 import DateHeader from "../components/DateHeader/DateHeader";
@@ -32,6 +33,21 @@ export default function EditQuoteTags() {
   const dialogRef = useModalDialog(isToggleVisible);
 
   const displayDate = date ? date : formatDateToYYYYMMDD(new Date());
+  const fromFeed = location.state?.fromFeed === true;
+  const fromNotification = returnTo === "/notification";
+  const handleClose = () => {
+    if (fromFeed || fromNotification) navigate(-1);
+    else navigate(returnTo, { replace: true });
+  };
+  const handleSaved = () => {
+    if (fromFeed) navigate(-1);
+    else {
+      navigate(getNotificationFeedPath(displayDate), {
+        replace: true,
+        state: { returnTo, backToPrevious: fromNotification },
+      });
+    }
+  };
   const { data: quotesData, isLoading } = useQuotesByDateQuery(displayDate);
   const myQuote =
     quoteId !== undefined
@@ -56,7 +72,7 @@ export default function EditQuoteTags() {
 
       {/* 아카이브 기능으로 다른 날짜로 이동했을 땐 홈으로 돌아가는 버튼 있는 헤더가 뜨는 게 나을 것 같아서 수정 */}
       {date ? (
-        <XHeader onClose={() => navigate(returnTo)} />
+        <XHeader onClose={handleClose} />
       ) : (
         <DateHeader onToggleMenu={toggleMenu} isMenuOpen={isToggleVisible} />
       )}
@@ -107,6 +123,7 @@ export default function EditQuoteTags() {
             tags: myQuote.tags,
           }}
           mode="fix"
+          onSaved={handleSaved}
         />
       )}
     </S.Container>

@@ -22,12 +22,14 @@ interface NewQuoteProps {
   quote: CreatedQuote;
   mode?: "create" | "fix"; // fix일 때만 명시적으로 추가하도록
   onBack?: () => void;
+  onSaved?: () => void;
 }
 
 export default function NewQuote({
   quote,
   mode = "create",
   onBack,
+  onSaved,
 }: NewQuoteProps) {
   const [selectedIdsDraft, setSelectedIdsDraft] = useState<number[] | null>(
     null
@@ -147,8 +149,7 @@ export default function NewQuote({
 
       try {
         await saveTags({ quoteId: quote.id, selectedIds, requests: tagRequests });
-
-        navigate("/home");
+        onSaved?.();
       } catch {
         setErrorMessage("태그 저장이 완료되지 않았어요.");
         setShowErrorToast(true);

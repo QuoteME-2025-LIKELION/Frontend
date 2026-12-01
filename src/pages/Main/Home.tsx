@@ -104,6 +104,10 @@ export default function Home() {
   const profileIntroduction = myProfile?.introduction || "자기소개가 없습니다.";
   const returnTo =
     location.state?.returnTo === "/notification" ? "/notification" : "/home";
+  const closeDatedFeed = () => {
+    if (location.state?.backToPrevious === true) navigate(-1);
+    else navigate(returnTo, { replace: true });
+  };
   const {
     shareStatus,
     showShareErrorToast,
@@ -130,7 +134,7 @@ export default function Home() {
 
       {/* 아카이브 기능으로 다른 날짜로 이동했을 땐 홈으로 돌아가는 버튼 있는 헤더가 뜨는 게 나을 것 같아서 수정 */}
       {date ? (
-        <XHeader onClose={() => navigate(returnTo)} />
+        <XHeader onClose={closeDatedFeed} />
       ) : (
         <DateHeader onToggleMenu={toggleMenu} isMenuOpen={isToggleVisible} />
       )}
@@ -146,7 +150,14 @@ export default function Home() {
       )}
 
       <S.ScrollContent data-page-scroll="">
-        <HomeBox date={date} myQuote={myQuote} onShare={executeShare} />
+        <HomeBox
+          date={date}
+          myQuote={myQuote}
+          onShare={executeShare}
+          onEditTags={() =>
+            navigate("/fix", { state: { date: displayDate, fromFeed: true } })
+          }
+        />
         <FeedList
           date={date}
           otherQuotes={otherQuotes}

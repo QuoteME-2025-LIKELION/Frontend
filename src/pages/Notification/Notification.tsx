@@ -127,7 +127,7 @@ export default function Notification() {
         case "TAG":
         case "TAG_ACCEPTED":
           navigate(getNotificationFeedPath(notification.quoteDate), {
-            state: { returnTo: "/notification" },
+            state: { returnTo: "/notification", backToPrevious: true },
           });
           break;
         case "TAG_REQUEST": {

@@ -21,9 +21,10 @@ interface HomeBoxProps {
   date?: string;
   myQuote: MyQuote | null;
   onShare?: (shareProcess: () => Promise<void>) => void; // EditQuoteTags에서는 전달 X
+  onEditTags?: () => void;
 }
 
-export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
+export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxProps) {
   const navigate = useNavigate();
   const tagButtonRef = useRef<HTMLButtonElement>(null);
   const tagBoxRef = useRef<HTMLDivElement | null>(null);
@@ -114,10 +115,6 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
     }
   };
 
-  const handleEditTags = () => {
-    navigate("/fix", { state: { date: displayDate } });
-  };
-
   const handleTagButtonClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     setIsTagMenuOpen((prev) => !prev);
@@ -125,7 +122,8 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
 
   const handleTagEditClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    handleEditTags();
+    setIsTagMenuOpen(false);
+    onEditTags?.();
   };
 
   useEffect(() => {
@@ -160,9 +158,10 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
       {/* 내 피드가 존재한다면 태그 수정 페이지로 이동 */}
       <S.Wrapper
         type="button"
+        disabled={hasFeed && !onEditTags}
         onClick={() => {
           if (hasFeed) {
-            navigate("/fix", { state: { date: displayDate } });
+            onEditTags?.();
             return;
           }
 
@@ -207,9 +206,11 @@ export default function HomeBox({ date, myQuote, onShare }: HomeBoxProps) {
                 {tagMembers.map((tag) => (
                   <S.TagName key={tag.key}>{tag.nickname}</S.TagName>
                 ))}
-                <S.TagEditButton type="button" onClick={handleTagEditClick}>
-                  {taggedNicknames.length > 0 ? "수정하기" : "추가하기"}
-                </S.TagEditButton>
+                {onEditTags && (
+                  <S.TagEditButton type="button" onClick={handleTagEditClick}>
+                    {taggedNicknames.length > 0 ? "수정하기" : "추가하기"}
+                  </S.TagEditButton>
+                )}
               </S.TagMenu>
             )}
           </S.TagBox>

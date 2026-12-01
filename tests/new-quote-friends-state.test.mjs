@@ -29,7 +29,7 @@ const modules = {
   '@/hooks/queries/useProfileQueries': url('export const useMyProfileQuery=()=>({data:{id:1},isSuccess:true});'),
   '@/hooks/queries/useQuoteQueries': url(`export const useQuoteTagRequestsQuery=()=>globalThis.__quoteRequestsState;
     export const useCreateQuoteMutation=()=>({mutateAsync:async payload=>{globalThis.__quotePublishedPayload=payload;},isPending:false});
-    export const useSaveQuoteTagsMutation=useCreateQuoteMutation;`),
+    export const useSaveQuoteTagsMutation=()=>({mutateAsync:payload=>globalThis.__saveQuoteTags?.(payload),isPending:false});`),
   '@/utils/quote/quoteInput': await utility('quoteInput'),
   '@/utils/quote/quoteTags': await utility('quoteTags'),
   './NewQuote.styles': url(styles),
@@ -39,13 +39,29 @@ for (const path of ['tag-checkbox-checked', 'tag-checkbox-unchecked']) {
 }
 const code = transpile(source).replace(/from "([^"]+)"/g, (_, spec) => `from "${modules[spec] ?? import.meta.resolve(spec)}"`);
 const { default: NewQuote } = await import(url(code));
-function render(friends, mode = 'create', requests = {}, quote = {}) {
+function render(friends, mode = 'create', requests = {}, quote = {}, props = {}) {
   globalThis.__quoteFriendsState = { isSuccess: false, isError: false, isFetching: false, refetch: async () => {}, ...friends };
   globalThis.__quoteRequestsState = { data: [], isSuccess: true, ...requests };
   globalThis.__quoteFriendsButtons = [];
-  return renderToStaticMarkup(React.createElement(NewQuote, { mode, quote: { id: 1, content: '정상 명언', tags: [], ...quote } }));
+  return renderToStaticMarkup(React.createElement(NewQuote, { mode, quote: { id: 1, content: '정상 명언', tags: [], ...quote }, ...props }));
 }
 const submit = () => globalThis.__quoteFriendsButtons.find(button => ['게시하기', '수정하기'].includes(button.children));
+
+test('tag editing returns to the parent flow only after a successful save', async () => {
+  const events = [];
+  const onSaved = () => events.push('returned');
+  render({ data: [], isSuccess: true }, 'fix', {}, {}, { onSaved });
+  globalThis.__saveQuoteTags = async () => {
+    events.push('failed');
+    throw new Error('save failed');
+  };
+  await submit().onClick();
+  assert.deepEqual(events, ['failed']);
+
+  globalThis.__saveQuoteTags = async () => events.push('saved');
+  await submit().onClick();
+  assert.deepEqual(events, ['failed', 'saved', 'returned']);
+});
 
 test('friend lookup failure announces a toast without exposing a retry button or a false empty state', () => {
   const html = render({ isError: true });
