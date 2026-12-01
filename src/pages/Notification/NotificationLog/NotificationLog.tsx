@@ -8,6 +8,8 @@ import * as S from "./NotificationLog.styles";
 interface NotificationLogProps {
   notification: Notification;
   onClick?: () => void;
+  disabled?: boolean;
+  busy?: boolean;
 }
 
 /**
@@ -25,6 +27,8 @@ interface NotificationLogProps {
 export default function NotificationLog({
   notification,
   onClick,
+  disabled = false,
+  busy = false,
 }: NotificationLogProps) {
   const readStatusId = useId();
   const { message, senderName, type, createDate } = notification;
@@ -83,7 +87,9 @@ export default function NotificationLog({
   return (
     <S.Container
       type="button"
-      onClick={onClick}
+      aria-disabled={disabled}
+      aria-busy={busy}
+      onClick={disabled ? undefined : onClick}
       aria-describedby={readStatusId}
     >
       <span id={readStatusId} hidden>

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { quoteApi } from "@/api/quoteApi";
@@ -35,6 +35,14 @@ export default function Notification() {
   const { state } = useLocation();
   const queryClient = useQueryClient();
   const [navigationError, setNavigationError] = useState("");
+  const [openingId, setOpeningId] = useState<number | null>(null);
+  const opening = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      opening.current = null;
+    };
+  }, []);
 
   const { setHasUnread } = useNotificationStore();
 
@@ -63,20 +71,30 @@ export default function Notification() {
   );
 
   const handleClose = () => {
+    opening.current = null;
     if (state?.backToPrevious === true) navigate(-1);
     else navigate("/home", { replace: true });
   };
 
-  const handleNotificationClick = useCallback(
-    async (notification: Notification) => {
-      try {
-        // 알림 읽음 처리 (아직 안 읽은 경우에만)
-        if (!notification.isRead) {
-          await markNotificationRead(notification.id);
+  const handleNotificationClick = async (notification: Notification) => {
+    if (opening.current !== null) return;
+    const id = notification.id;
+    opening.current = id;
+    setOpeningId(id);
+    setNavigationError("");
+
+    try {
+      if (!notification.isRead) {
+        try {
+          await markNotificationRead(id);
+        } catch {
+          if (opening.current === id) {
+            setNavigationError("알림을 읽음 처리하지 못했어요.");
+          }
+          return;
         }
-      } catch (err) {
-        console.error(err);
       }
+      if (opening.current !== id) return;
 
       // 알림 유형에 맞는 화면으로 이동
       const { type } = notification;
@@ -94,10 +112,6 @@ export default function Notification() {
           });
           break;
         case "GROUP_INVITE":
-          navigate("/friend-group/add", {
-            state: { backToPrevious: true },
-          });
-          break;
         case "FRIEND_REQUEST":
           navigate("/friend-group/add", {
             state: { backToPrevious: true },
@@ -111,7 +125,6 @@ export default function Notification() {
           break;
         case "QUOTE_REMINDER":
         case "POKE": {
-          setNavigationError("");
           const today = formatDateToYYYYMMDD(new Date());
           try {
             const quotes = await queryClient.fetchQuery({
@@ -120,15 +133,16 @@ export default function Notification() {
               staleTime: 0,
               retry: false,
             });
+            if (opening.current !== id) return;
             const destination = getWritingNotificationDestination(
               quotes.myQuotes,
               today
             );
             navigate(destination.path, { state: destination.state });
           } catch {
-            setNavigationError(
-              "오늘의 명언을 확인하지 못했어요."
-            );
+            if (opening.current === id) {
+              setNavigationError("오늘의 명언을 확인하지 못했어요.");
+            }
           }
           break;
         }
@@ -155,9 +169,13 @@ export default function Notification() {
           break;
         }
       }
-    },
-    [navigate, markNotificationRead, queryClient]
-  );
+    } finally {
+      if (opening.current === id) {
+        opening.current = null;
+        setOpeningId(null);
+      }
+    }
+  };
 
   return (
     <>
@@ -189,6 +207,7 @@ export default function Notification() {
           (sortedNotifications.length > 0 || !isNotificationsError) && (
             <NotificationList
               notifications={sortedNotifications}
+              openingId={openingId}
               onNotificationClick={handleNotificationClick}
             />
           )}

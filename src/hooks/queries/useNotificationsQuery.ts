@@ -5,11 +5,13 @@ import {
   type NotificationCategory,
   type NotificationSettings,
 } from "@/api/notificationApi";
+import type { Notification } from "@/types/notification.type";
 
+const notificationListKey = ["notifications", "list"] as const;
 export const notificationQueryKeys = {
   all: ["notifications"] as const,
   list: (category?: NotificationCategory) =>
-    [...notificationQueryKeys.all, "list", category ?? "all"] as const,
+    [...notificationListKey, category ?? "all"] as const,
   unreadCount: () => [...notificationQueryKeys.all, "unread-count"] as const,
   settings: () => [...notificationQueryKeys.all, "settings"] as const,
 };
@@ -62,8 +64,18 @@ export function useMarkNotificationReadMutation() {
   return useMutation({
     mutationFn: (notificationId: number) =>
       notificationApi.markAsRead(notificationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all });
+    onSuccess: async (_, notificationId) => {
+      const lists = { queryKey: notificationListKey };
+      await queryClient.cancelQueries(lists);
+      queryClient.setQueriesData<Notification[]>(lists, (items) =>
+        items?.map((item) =>
+          item.id === notificationId ? { ...item, isRead: true } : item
+        )
+      );
+      void queryClient.invalidateQueries(lists);
+      void queryClient.invalidateQueries({
+        queryKey: notificationQueryKeys.unreadCount(),
+      });
     },
   });
 }

@@ -5,6 +5,7 @@ import NotificationLog from "../NotificationLog/NotificationLog";
 
 interface NotificationListProps {
   notifications: Notification[];
+  openingId: number | null;
   onNotificationClick: (notification: Notification) => void;
 }
 
@@ -13,6 +14,7 @@ interface NotificationListProps {
  */
 export default function NotificationList({
   notifications,
+  openingId,
   onNotificationClick,
 }: NotificationListProps) {
   if (notifications.length === 0) {
@@ -31,6 +33,8 @@ export default function NotificationList({
           <NotificationLog
             key={item.id}
             notification={item}
+            disabled={openingId !== null}
+            busy={openingId === item.id}
             onClick={() => onNotificationClick(item)}
           />
         ))}
