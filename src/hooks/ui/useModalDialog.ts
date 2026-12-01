@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 interface ModalDialogOptions {
+  dialogKey?: string | null;
   initialFocusRef?: RefObject<HTMLElement | null>;
   restoreFocusFallback?: boolean;
 }
@@ -17,7 +18,7 @@ let bodyOverflowBeforeDialog = "";
 /** 네이티브 모달의 초점·중첩·스크롤 잠금 수명을 함께 관리한다. */
 export default function useModalDialog(
   isVisible = true,
-  { initialFocusRef, restoreFocusFallback = false }: ModalDialogOptions = {}
+  { dialogKey, initialFocusRef, restoreFocusFallback = false }: ModalDialogOptions = {}
 ) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -89,7 +90,7 @@ export default function useModalDialog(
         else fallback.setAttribute("tabindex", previousTabIndex);
       }
     };
-  }, [isVisible, initialFocusRef, restoreFocusFallback]);
+  }, [isVisible, dialogKey, initialFocusRef, restoreFocusFallback]);
 
   return dialogRef;
 }

@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
+import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useAcceptGroupJoinRequestMutation,
   useDeleteGroupMutation,
@@ -47,16 +48,23 @@ export default function Group() {
     [joinRequestsQuery.data]
   );
   const sentInvitations = invitationsQuery.data ?? [];
+  const managementQueries = [joinRequestsQuery, invitationsQuery];
+  const isForbidden = (error: unknown) =>
+    axios.isAxiosError(error) && error.response?.status === 403;
+  const hasManagementError =
+    isMember &&
+    managementQueries.some((query) => query.isError && !isForbidden(query.error));
+  // 그룹장 전용 API는 서버에서 로그인한 회원의 권한을 검사한다.
   const isLeader =
     isMember &&
-    (Array.isArray(joinRequestsQuery.data) ||
-      Array.isArray(invitationsQuery.data));
+    managementQueries.some(
+      (query) =>
+        query.isSuccess || (query.isRefetchError && !isForbidden(query.error))
+    );
   const isRegularMember =
     isMember &&
     !isLeader &&
-    [joinRequestsQuery.error, invitationsQuery.error].some(
-      (error) => axios.isAxiosError(error) && error.response?.status === 403
-    );
+    managementQueries.every((query) => isForbidden(query.error));
   const { mutateAsync: cancelGroupInvitation } =
     useCancelGroupInvitationMutation();
   const { mutateAsync: removeGroupMember } = useRemoveGroupMemberMutation();
@@ -315,6 +323,9 @@ export default function Group() {
   return (
     <>
       <PageTitle title={groupData?.name || "그룹 상세"} />
+      <ToastModal
+        errorMessage={hasManagementError ? "그룹 관리 정보를 불러오지 못했어요." : ""}
+      />
       {joinRequestRejection && (
         <ConfirmModal
           question=""

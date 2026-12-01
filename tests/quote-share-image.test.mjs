@@ -122,6 +122,14 @@ test('renders a fixed 1080x1350 card using local background and selected quote d
     const fitted = text.filter(([value]) => /^가+$/.test(value));
     assert.equal(fitted.length, 3);
     assert.equal(fitted.map(([value]) => value).join(''), fullLengthQuote);
+    text.length = 0;
+    const longTag = '나'.repeat(170);
+    await createQuoteShareImage({
+      date: '2026-11-02', content: '한 줄 명언', authorName: '사용자', taggedNames: [longTag],
+    });
+    const tagLines = text.filter(([value]) => /^나+$/.test(value));
+    assert.equal(tagLines.map(([value]) => value).join(''), longTag);
+    assert.ok(tagLines.every(([value]) => textFonts.get(value) === '500 18px "KoPubWorldBatang"'));
     await assert.rejects(createQuoteShareImage({ date: '2026-11-02', content: ' ', authorName: '사용자' }));
   } finally {
     if (originalDocument === undefined) delete globalThis.document; else globalThis.document = originalDocument;

@@ -135,8 +135,14 @@ export default function NotificationSetting() {
     async function checkSettings() {
       const result = await refetchSettings({ cancelRefetch: false });
       if (!active) return;
-      if (result.isSuccess) setIsChecking(false);
-      else retryTimer = setTimeout(checkSettings, 5000);
+      if (result.isSuccess) {
+        setDraftSettings(result.data);
+        setIsAllEnabled((previous) => getMasterState(result.data, previous));
+        setReminderTime(parseReminderTime(result.data.quoteReminderTime));
+        setIsChecking(false);
+      } else {
+        retryTimer = setTimeout(checkSettings, 5000);
+      }
     }
     void checkSettings();
     return () => {
@@ -174,7 +180,7 @@ export default function NotificationSetting() {
       setDraftSettings(previousSettings);
       setIsAllEnabled(previousMaster);
       console.error("알림 설정 저장 실패:", err);
-      setToastMessage("");
+      setToastMessage("알림 설정을 저장하지 못했어요.");
       setIsChecking(true);
       return false;
     } finally {

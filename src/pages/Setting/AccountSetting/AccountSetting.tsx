@@ -79,7 +79,7 @@ export default function AccountSetting() {
     typeof location.state?.oauthMessage === "string" ? location.state.oauthMessage : ""
   );
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const sheetRef = useModalDialog(sheetType !== null);
+  const sheetRef = useModalDialog(sheetType !== null, { dialogKey: sheetType });
   const selectedYearRef = useRef<HTMLButtonElement | null>(null);
   const saving = useRef(false);
   const isSaving = updateAccountMutation.isPending;

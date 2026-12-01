@@ -40,7 +40,7 @@ export default function RecommendList({
     refetch,
   } = useQuoteSummaryQuery(content, aiRequestState === "available");
   const recommendationTexts =
-    isFetching || isError
+    isFetching
       ? []
       : summaryData?.summaries?.length
         ? summaryData.summaries

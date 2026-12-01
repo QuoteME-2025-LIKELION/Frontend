@@ -16,12 +16,13 @@ export function resolveOwnQuote(
   const targetId = quoteId ?? daily?.id;
   const archived = archivedQuotes?.find(
     (quote) =>
-      (targetId === undefined || quote.id === targetId) && quote.content?.trim()
+      (targetId === undefined || (quote.quoteId ?? quote.id) === targetId) &&
+      quote.content?.trim()
   );
   if (!archived) return null;
 
   return {
-    id: archived.id,
+    id: archived.quoteId ?? archived.id,
     content: archived.content,
     groupName: daily?.groupName ?? "",
     authorNickname: archived.authorName ?? archived.authorNickname ?? "사용자",

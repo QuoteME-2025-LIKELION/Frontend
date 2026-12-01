@@ -171,7 +171,7 @@ test('unblock waits for confirmation; cancel preserves member and confirm update
   const row=()=>find(tree,node=>node.props?.actionButton?.text==='차단 해제');
   row().props.actionButton.onClick();tree=render();
   assert.deepEqual(calls,[]);assert.ok(row());
-  assert.equal(dialog().props.question,'친구님의 차단을 해제할까요?');
+  assert.equal(dialog().props.question,'친구님의 차단을\n해제할까요?');
   dialog().props.onClose();tree=render();assert.equal(dialog(),undefined);assert.ok(row());
   row().props.actionButton.onClick();tree=render();dialog().props.onConfirm();tree=render();
   assert.deepEqual(calls,[[1,2]]);assert.equal(row(),undefined);

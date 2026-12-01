@@ -133,16 +133,19 @@ export async function createQuoteShareImage(data: QuoteShareData): Promise<Blob>
   authorLines.forEach((line, index) => ctx.fillText(line, 64, 1038 + index * 45));
   if (tags) {
     const sameRow = authorLines.length === 1 && measure(author) + measure(tags) + 48 <= 952;
-    let tagSize = 33;
+    let tagSize = 35;
     let tagLines: string[];
+    let tagsFit: boolean;
     const top = sameRow ? 1038 : 1038 + authorLines.length * 45 + 12;
     do {
+      tagSize = Math.max(18, tagSize - 2);
       ctx.font = `500 ${tagSize}px "KoPubWorldBatang"`;
       tagLines = wrapShareText(tags, 952, (text) => ctx.measureText(text).width);
-      if (top + tagLines.length * tagSize * 1.35 <= 1210) break;
-      tagSize -= 2;
-    } while (tagSize >= 18);
-    if (tagSize < 18) throw new Error("태그가 너무 많아 공유 이미지에 담을 수 없습니다.");
+      tagsFit = top + tagLines.length * tagSize * 1.35 <= 1210;
+    } while (!tagsFit && tagSize > 18);
+    if (!tagsFit) {
+      throw new Error("태그가 너무 많아 공유 이미지에 담을 수 없습니다.");
+    }
     ctx.textAlign = "right";
     tagLines.forEach((line, index) => ctx.fillText(line, 1016, top + index * tagSize * 1.35));
   }

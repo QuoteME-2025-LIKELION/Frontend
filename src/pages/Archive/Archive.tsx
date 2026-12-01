@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import calendarIcon from "@/assets/icons/archive/calendar.svg";
 import PageTitle from "@/components/PageTitle/PageTitle";
@@ -35,19 +35,35 @@ export default function Archive() {
   const pickerYearId = useId();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const archiveDate = searchParams.get("date");
+  const today = new Date();
+  const selectedDate = useMemo(() => {
+    if (!archiveDate || !/^\d{4}-\d{2}-\d{2}$/.test(archiveDate)) {
+      return new Date();
+    }
+    const date = new Date(`${archiveDate}T12:00:00`);
+    return Number.isNaN(date.getTime()) ||
+      formatDateToYYYYMMDD(date) !== archiveDate ||
+      isFutureArchiveDate(date)
+      ? new Date()
+      : date;
+  }, [archiveDate]);
+  const currentMonth = selectedDate;
   const handleBack = () => {
     if (location.state?.backToPrevious === true) navigate(-1);
     else navigate("/home", { replace: true });
   };
   const selectTab = (tabPath: string) => {
     if (location.pathname === tabPath) return;
-    navigate(tabPath, { replace: true, state: location.state });
+    navigate(
+      { pathname: tabPath, search: location.search },
+      { replace: true, state: location.state }
+    );
   };
   const path = location.pathname.split("/").pop();
   const isCalendarTab = path === "archive";
   const hasMonthNavigation = isCalendarTab || path === "my-quotes" || path === "bookmarks";
-  const [currentMonth, setCurrentMonth] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const monthDialogRef = useModalDialog(isMonthPickerOpen && hasMonthNavigation, {
     initialFocusRef: selectedMonthRef,
@@ -59,7 +75,6 @@ export default function Archive() {
   );
   const selectedDateString = formatDateToYYYYMMDD(selectedDate);
   const selectedMonthString = formatDateToYYYYMMDD(currentMonth).slice(0, 7);
-  const today = new Date();
   const todayString = formatDateToYYYYMMDD(today);
   const isNextMonthDisabled = isFutureArchiveMonth(
     new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1), today
@@ -75,43 +90,36 @@ export default function Archive() {
     closeShareErrorToast,
   } = useImageShare();
 
+  const handleSelectDate = (date: Date) => {
+    if (isFutureArchiveDate(date)) return;
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("date", formatDateToYYYYMMDD(date));
+    setSearchParams(nextParams, { replace: true, state: location.state });
+  };
+
+  const selectMonthDate = (month: Date) => {
+    if (isFutureArchiveMonth(month)) return;
+    handleSelectDate(
+      getArchiveDateInMonth(selectedDate, month.getFullYear(), month.getMonth())
+    );
+  };
+
   const moveMonth = (amount: number) => {
-    setCurrentMonth((prev) => {
-      const next = new Date(prev.getFullYear(), prev.getMonth() + amount, 1);
-      if (isFutureArchiveMonth(next)) return prev;
-      setSelectedDate((selected) =>
-        getArchiveDateInMonth(selected, next.getFullYear(), next.getMonth())
-      );
-      return next;
-    });
+    selectMonthDate(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + amount, 1)
+    );
   };
 
   const movePickerYear = (amount: number) => {
-    setCurrentMonth((prev) => {
-      const next = getArchiveMonthInYear(prev, prev.getFullYear() + amount);
-      if (!next) return prev;
-      setSelectedDate((selected) =>
-        getArchiveDateInMonth(selected, next.getFullYear(), next.getMonth())
-      );
-      return next;
-    });
-  };
-
-  const handleSelectDate = (date: Date) => {
-    if (isFutureArchiveDate(date)) return;
-    setSelectedDate(date);
-    setCurrentMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    const next = getArchiveMonthInYear(
+      currentMonth,
+      currentMonth.getFullYear() + amount
+    );
+    if (next) selectMonthDate(next);
   };
 
   const handleSelectMonth = (month: number) => {
-    setCurrentMonth((prev) => {
-      const next = new Date(prev.getFullYear(), month - 1, 1);
-      if (isFutureArchiveMonth(next)) return prev;
-      setSelectedDate((selected) =>
-        getArchiveDateInMonth(selected, next.getFullYear(), next.getMonth())
-      );
-      return next;
-    });
+    selectMonthDate(new Date(currentMonth.getFullYear(), month - 1, 1));
     setIsMonthPickerOpen(false);
   };
 
