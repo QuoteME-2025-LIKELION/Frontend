@@ -7,8 +7,6 @@ import ToastModal from "@/components/ToastModal/ToastModal";
 import { useArchivesByDateQuery } from "@/hooks/queries/useArchiveQueries";
 import { useQuotesByDateQuery } from "@/hooks/queries/useQuoteQueries";
 import { useImageShare } from "@/hooks/share/useImageShare";
-import useAnimatedToggle from "@/hooks/ui/useAnimatedToggle";
-import useModalDialog from "@/hooks/ui/useModalDialog";
 import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
 import {
   getNotificationFeedPath,
@@ -17,7 +15,6 @@ import {
 import { resolveOwnQuote } from "@/utils/quote/resolveOwnQuote";
 
 import * as S from "./EditQuoteTags.styles";
-import DateHeader from "../components/DateHeader/DateHeader";
 import HomeBox from "../components/HomeBox/HomeBox";
 import NewQuote from "../components/NewQuote/NewQuote";
 import XHeader from "../components/XHeader/XHeader";
@@ -30,15 +27,6 @@ export default function EditQuoteTags() {
   const quoteId = location.state?.quoteId as number | undefined;
   const returnTo =
     location.state?.returnTo === "/notification" ? "/notification" : "/home";
-
-  const {
-    active,
-    toggle: toggleMenu,
-    isVisible: isToggleVisible,
-    close: closeToggle,
-  } = useAnimatedToggle();
-
-  const dialogRef = useModalDialog(isToggleVisible);
 
   const displayDate = date ? date : formatDateToYYYYMMDD(new Date());
   const validDate = getNotificationQuoteDate(displayDate);
@@ -83,9 +71,9 @@ export default function EditQuoteTags() {
   return (
     <S.Container>
       <PageTitle title="태그 수정" heading />
-      {isLoading && <Spinner />}
+      <XHeader onClose={handleClose} disabled={isSaving} />
       <ToastModal
-        errorMessage={isLoadError && !myQuote ? "명언을 불러오지 못했어요." : ""}
+        errorMessage={isLoadError && !myQuote ? "태그 정보를 불러오지 못했어요." : ""}
         showOverlay={false}
       />
       {shareStatus !== "nothing" && (
@@ -110,48 +98,9 @@ export default function EditQuoteTags() {
         />
       )}
 
-      {/* 아카이브 기능으로 다른 날짜로 이동했을 땐 홈으로 돌아가는 버튼 있는 헤더가 뜨는 게 나을 것 같아서 수정 */}
-      {date ? (
-        <XHeader onClose={handleClose} />
-      ) : (
-        <DateHeader onToggleMenu={toggleMenu} isMenuOpen={isToggleVisible} />
+      {isLoading && !myQuote && (
+        <Spinner inline tone="primary" label="명언 불러오는 중" />
       )}
-
-      {isToggleVisible && (
-        <S.Toggle
-          ref={dialogRef}
-          $active={active}
-          aria-label="내 메뉴"
-          aria-modal="true"
-          onCancel={(event) => {
-            event.preventDefault();
-            closeToggle();
-          }}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) closeToggle();
-          }}
-        >
-          <S.ToggleBtn type="button" onClick={() => navigate("/friend-group")}>
-            친구 및 그룹
-          </S.ToggleBtn>
-          <S.ToggleBtn
-            onClick={() =>
-              navigate("/profile-center", {
-                state: { from: "/home", backToPrevious: true }, // home 페이지(메인 화면에서 바로 왔다고 표시)
-              })
-            }
-          >
-            프로필 관리
-          </S.ToggleBtn>
-          <S.ToggleBtn
-            type="button"
-            onClick={() => navigate("/notification-setting")}
-          >
-            알림 설정
-          </S.ToggleBtn>
-        </S.Toggle>
-      )}
-
       {!isLoading && !isLoadError && !myQuote && (
         <S.Status>해당 명언을 찾을 수 없어요.</S.Status>
       )}

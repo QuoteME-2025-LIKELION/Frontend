@@ -70,6 +70,9 @@ export default function NewQuote({
   const selectedFriends = tagCandidates.filter((friend) =>
     selectedIds.includes(friend.id)
   );
+  const tagPickerReady = areFriendsReady && (mode !== "fix" || areRequestsReady);
+  const tagPickerError = isFriendsError || (mode === "fix" && isRequestsError);
+  const showTagPicker = tagPickerReady && !tagPickerError;
   const isSubmitting = isCreatingQuote || isUpdatingQuoteTags;
   const requesterIds = new Set(tagRequests.map((request) => request.requesterId));
   const hasRequests =
@@ -168,11 +171,7 @@ export default function NewQuote({
       <ToastModal
         isVisible={showErrorToast}
         text={errorMessage}
-        errorMessage={
-          isFriendsError || (mode === "fix" && isRequestsError)
-            ? "태그 정보를 불러오지 못했어요."
-            : ""
-        }
+        errorMessage={tagPickerError ? "태그 정보를 불러오지 못했어요." : ""}
         onClose={() => setShowErrorToast(false)}
       />
       <S.TagBox>
@@ -180,22 +179,24 @@ export default function NewQuote({
         <S.Description>
           나중에 태그를 추가하거나 수정할 수 있어요.
         </S.Description>
-        {!areFriendsReady && !isFriendsError && (
+        {!tagPickerReady && !tagPickerError && (
           <Spinner inline tone="primary" label="친구 목록을 불러오는 중입니다." />
         )}
-        {isFriendsError ? null : tagCandidates.length === 0 ? (
-          areFriendsReady && (mode !== "fix" || areRequestsReady) && <S.EmptyBox>
+        {showTagPicker && tagCandidates.length === 0 && (
+          <S.EmptyBox>
             <S.EmptyTitle>태그할 수 있는 친구가 없어요.</S.EmptyTitle>
             <S.EmptyDescription>
               친구를 추가하고 나중에 태그를 추가할 수 있어요.
             </S.EmptyDescription>
           </S.EmptyBox>
-        ) : (
+        )}
+        {showTagPicker && tagCandidates.length > 0 && (
           <>
             <Search
               label="태그할 친구 검색"
               placeholder="태그할 친구를 검색하세요"
               value={keyword}
+              disabled={isSubmitting}
               onChange={(e) => setKeyword(e.target.value)}
               onClear={() => setKeyword("")}
             />
@@ -213,6 +214,7 @@ export default function NewQuote({
                     <S.RemoveSelectedButton
                       type="button"
                       aria-label={`${friend.nickname} 태그 제거`}
+                      disabled={isSubmitting}
                       onClick={() => toggleSelect(friend.id)}
                     >
                       ×
@@ -240,7 +242,7 @@ export default function NewQuote({
                 </S.TagTabs>
               )}
               <S.TagList>
-                {hasRequests && filteredFriends.length === 0 && (
+                {filteredFriends.length === 0 && (
                   <S.Description role="status">
                     {searchTerm ? "검색 결과가 없습니다." : "태그할 수 있는 친구가 없어요."}
                   </S.Description>

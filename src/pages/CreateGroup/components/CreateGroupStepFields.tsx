@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 import Input from "@/components/Input/Input";
-import { codePointInputProps } from "@/utils/codePoint";
+import { codePointInputProps, countCodePoints } from "@/utils/codePoint";
 
 import * as S from "../CreateGroup.styles";
 
@@ -74,7 +74,7 @@ export default function CreateGroupStepFields({
                   {groupNameError || "그룹명을 입력해주세요."}
                 </S.ErrorMsg>
               ) : (
-                <div id={metaId}>10자 이내</div>
+                <div id={metaId}>{countCodePoints(groupName)}자/10자</div>
               )}
             </S.InputBox>
           </>
@@ -98,7 +98,7 @@ export default function CreateGroupStepFields({
                 value={motto}
                 {...codePointInputProps(onChangeMotto, 20)}
               />
-              <div id={metaId}>20자 이내</div>
+              <div id={metaId}>{countCodePoints(motto)}자/20자</div>
             </S.InputBox>
           </>
         )}

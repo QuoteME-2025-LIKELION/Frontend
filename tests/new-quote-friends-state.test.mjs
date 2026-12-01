@@ -105,8 +105,15 @@ test('loading does not look empty; successful empty refetch allows untagged publ
 test('tag editing also recovers friend errors and still waits for tag requests', () => {
   render({ isError: true }, 'fix');
   assert.equal(submit().disabled, true);
-  const pending = render({ data: [], isSuccess: true }, 'fix', { isSuccess: false });
-  assert.doesNotMatch(pending, /태그할 수 있는 친구가 없어요/);
+  const friends = { data: [{ id: 2, nickname: '일반 친구' }], isSuccess: true };
+  const pending = render(friends, 'fix', { isSuccess: false });
+  assert.match(pending, /친구 목록을 불러오는 중/);
+  assert.doesNotMatch(pending, /일반 친구|태그할 수 있는 친구가 없어요/);
+  assert.equal(submit().disabled, true);
+
+  const failed = render(friends, 'fix', { isSuccess: false, isError: true });
+  assert.match(failed, /태그 정보를 불러오지 못했어요/);
+  assert.doesNotMatch(failed, /일반 친구|친구 목록을 불러오는 중/);
   assert.equal(submit().disabled, true);
   render({ data: [], isSuccess: true }, 'fix');
   assert.equal(submit().disabled, false);

@@ -126,7 +126,7 @@ export default function RecommendList({
         />
         {summaryData && !isFetching && !isError && quotes.length === 0 && (
           <S.StatusText role="status">
-            추천 결과가 없어요. 사용 횟수는 차감되지 않았으니 다시 시도해 주세요.
+            추천 결과가 없어요. 횟수는 차감되지 않았어요.
           </S.StatusText>
         )}
         {quotes.map((q) => (
