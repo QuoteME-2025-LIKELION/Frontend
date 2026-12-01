@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { quoteApi } from "@/api/quoteApi";
 import Header from "@/components/Header/Header";
@@ -31,15 +31,18 @@ export default function Notification() {
   const [selectedFilter, setSelectedFilter] =
     useState<NotificationFilter | null>(null);
   const navigate = useNavigate();
+  const { state } = useLocation();
   const queryClient = useQueryClient();
   const [navigationError, setNavigationError] = useState("");
 
   const { setHasUnread } = useNotificationStore();
 
   // 알림 목록 조회와 읽음 처리 mutation을 React Query로 관리
-  const { data: notifications = [], isError: isNotificationsError } = useNotificationsQuery(
-    selectedFilter ?? undefined
-  );
+  const {
+    data: notifications,
+    isError: isNotificationsError,
+    isPending: isNotificationsPending,
+  } = useNotificationsQuery(selectedFilter ?? undefined);
   const { data: unreadCount, isError: isUnreadCountError } =
     useUnreadNotificationCountQuery();
   const { mutateAsync: markNotificationRead } =
@@ -54,10 +57,14 @@ export default function Notification() {
     setHasUnread(unreadCount.count > 0);
   }, [isUnreadCountError, setHasUnread, unreadCount]);
 
-  const sortedNotifications = [...notifications].sort(
-    (a, b) =>
-      new Date(b.createDate).getTime() - new Date(a.createDate).getTime()
+  const sortedNotifications = [...(notifications ?? [])].sort(
+    (a, b) => new Date(b.createDate).getTime() - new Date(a.createDate).getTime()
   );
+
+  const handleClose = () => {
+    if (state?.backToPrevious === true) navigate(-1);
+    else navigate("/home", { replace: true });
+  };
 
   const handleNotificationClick = useCallback(
     async (notification: Notification) => {
@@ -166,16 +173,24 @@ export default function Notification() {
           showXBtn={true}
           title="알림"
           backgroundColor="secondary"
-          onClickXBtn={() => navigate("/home")}
+          onClickXBtn={handleClose}
         />
         <NotificationFilterTabs
           selectedFilter={selectedFilter}
           onChangeFilter={setSelectedFilter}
         />
-        <NotificationList
-          notifications={sortedNotifications}
-          onNotificationClick={handleNotificationClick}
-        />
+        {isNotificationsPending && (
+          <S.Message role="status">
+            <S.MessageText>알림을 불러오는 중이에요</S.MessageText>
+          </S.Message>
+        )}
+        {notifications !== undefined &&
+          (sortedNotifications.length > 0 || !isNotificationsError) && (
+            <NotificationList
+              notifications={sortedNotifications}
+              onNotificationClick={handleNotificationClick}
+            />
+          )}
       </S.Container>
     </>
   );

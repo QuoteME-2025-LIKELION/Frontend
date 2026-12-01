@@ -57,7 +57,9 @@ export default function DateHeader({ onToggleMenu, isMenuOpen }: DateHeaderProps
                 ? "알림으로 이동 (읽지 않은 알림 있음)"
                 : "알림으로 이동"
             }
-            onClick={() => navigate("/notification")}
+            onClick={() =>
+              navigate("/notification", { state: { backToPrevious: true } })
+            }
           >
             {hasUnread ? (
               <svg
