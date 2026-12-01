@@ -14,6 +14,8 @@ interface GroupMainSectionProps {
   onCancelInvitation: (requestId: number) => void;
   pendingJoinRequestId?: number | null;
   isLeader: boolean;
+  isMember: boolean;
+  isRegularMember: boolean;
   myMemberId?: number;
   onEditMessage: () => void;
   onDeleteMember: (nickname: string, id: number) => void;
@@ -35,6 +37,8 @@ export default function GroupMainSection({
   onCancelInvitation,
   pendingJoinRequestId,
   isLeader,
+  isMember,
+  isRegularMember,
   myMemberId,
   onEditMessage,
   onDeleteMember,
@@ -54,6 +58,7 @@ export default function GroupMainSection({
         </S.Title>
         <S.MessageBox
           type="button"
+          disabled={!isMember}
           aria-label={
             group?.motto
               ? `그룹 메시지 수정: ${group.motto}`
@@ -65,7 +70,7 @@ export default function GroupMainSection({
           {group?.motto ? (
             <S.Text>{group.motto}</S.Text>
           ) : (
-            <S.EmptyText>메시지를 입력하세요</S.EmptyText>
+            <S.EmptyText>어떤 이야기를 나눌까요?</S.EmptyText>
           )}
           <S.Quotation aria-hidden="true">”</S.Quotation>
         </S.MessageBox>
@@ -129,7 +134,7 @@ export default function GroupMainSection({
           >
             그룹 해체하기
           </S.QuitBtn>
-        ) : (
+        ) : isRegularMember && (
           <S.QuitBtn type="button" onClick={onQuitGroup}>
             그룹 탈퇴하기
           </S.QuitBtn>

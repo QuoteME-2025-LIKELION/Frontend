@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import Header from "@/components/Header/Header";
@@ -32,6 +32,7 @@ type InviteTarget = {
 
 export default function Invite() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { groupId } = useParams();
   const isValidGroupId = Boolean(groupId && !isNaN(Number(groupId)));
 
@@ -164,11 +165,12 @@ export default function Invite() {
             onClose={() => {
               if (!actionLock.current) setInviteTarget(null);
             }}
-            confirmDisabled={isProcessing}
+            busy={isProcessing}
+            keepOpenOnConfirm
             onConfirm={handleConfirmInvite}
             showOverlay={false}
             cancelText="돌아가기"
-            confirmText="초대하기"
+            confirmText={isProcessing ? "초대 중…" : "초대하기"}
             confirmColor="primary"
             variant="card"
           />
@@ -216,7 +218,11 @@ export default function Invite() {
           showXBtn={true}
           title="멤버 초대하기"
           backgroundColor="secondary"
-          onClickXBtn={() => navigate(`/group/${groupId}`)}
+          onClickXBtn={() => {
+            if (actionLock.current) return;
+            if (state?.backToPrevious === true) navigate(-1);
+            else navigate(`/group/${groupId}`, { replace: true });
+          }}
         />
         <S.Content>
           <Search

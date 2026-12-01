@@ -178,7 +178,7 @@ export default function FriendGroupAdd() {
 
   const handleOpenGroup = useCallback(
     (groupId: number) => {
-      navigate(`/group/${groupId}`);
+      navigate(`/group/${groupId}`, { state: { backToPrevious: true } });
     },
     [navigate]
   );

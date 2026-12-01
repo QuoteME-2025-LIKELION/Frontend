@@ -1,6 +1,6 @@
 import axios from "axios";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { friendApi } from "@/api/friendApi";
 import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
@@ -23,6 +23,10 @@ import * as S from "./CreateGroup.styles";
 
 export default function CreateGroup() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const submitting = useRef(false);
+  const mounted = useRef(false);
+  const [submissionPending, setSubmissionPending] = useState(false);
   const { data: friends = [] } = useFriendsQuery();
   const { mutateAsync: createGroup, isPending: isCreatingGroup } =
     useCreateGroupMutation();
@@ -97,7 +101,15 @@ export default function CreateGroup() {
   );
 
   const displayedFriends = filteredUnselectedFriends;
-  const isSubmittingGroup = isCreatingGroup || isInvitingMember;
+  const isSubmittingGroup =
+    submissionPending || isCreatingGroup || isInvitingMember;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const validateCreateGroup = useCallback(() => {
     setIsSubmitted(true); // 그룹 생성 버튼 클릭을 기록
@@ -143,11 +155,12 @@ export default function CreateGroup() {
 
   // 그룹 생성 로직
   const handleCreateGroup = useCallback(async () => {
-    if (isSubmittingGroup) {
+    if (submitting.current) {
       return;
     }
 
-    setShowCreateConfirm(false);
+    submitting.current = true;
+    setSubmissionPending(true);
 
     try {
       const newGroupId =
@@ -183,9 +196,12 @@ export default function CreateGroup() {
         }
       }
 
-      navigate("/friend-group", {
-        state: { toastMessage: "새로운 그룹이 만들어졌어요" },
-      });
+      if (mounted.current) {
+        navigate("/friend-group", {
+          replace: true,
+          state: { toastMessage: "새로운 그룹이 만들어졌어요" },
+        });
+      }
     } catch (err) {
       console.error("그룹 생성 또는 초대 오류:", err);
       const isDuplicateGroupName =
@@ -202,13 +218,18 @@ export default function CreateGroup() {
           : "그룹 생성에 실패했어요."
       );
       setShowErrorToast(true);
+    } finally {
+      submitting.current = false;
+      if (mounted.current) {
+        setSubmissionPending(false);
+        setShowCreateConfirm(false);
+      }
     }
   }, [
     createGroup,
     createdGroupId,
     groupName,
     inviteGroupMember,
-    isSubmittingGroup,
     motto,
     navigate,
     pendingInvites,
@@ -278,9 +299,10 @@ export default function CreateGroup() {
             onConfirm={handleCreateGroup}
             showOverlay={true}
             cancelText="돌아가기"
-            confirmText="만들기"
+            confirmText={isSubmittingGroup ? "처리 중…" : "만들기"}
             confirmColor="primary"
-            confirmDisabled={isSubmittingGroup}
+            busy={isSubmittingGroup}
+            keepOpenOnConfirm
             variant="card"
           />
         )}
@@ -305,7 +327,11 @@ export default function CreateGroup() {
           showXBtn={true}
           title="그룹 만들기"
           backgroundColor="secondary"
-          onClickXBtn={() => navigate("/friend-group")}
+          onClickXBtn={() => {
+            if (submitting.current) return;
+            if (state?.backToPrevious === true) navigate(-1);
+            else navigate("/friend-group", { replace: true });
+          }}
         />
         <S.Content>
           <CreateGroupStepFields

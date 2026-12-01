@@ -90,7 +90,7 @@ export default function Notification() {
             break;
           }
           navigate(`/group/${notification.targetId}`, {
-            state: { returnTo: "/notification" },
+            state: { returnTo: "/notification", backToPrevious: true },
           });
           break;
         case "GROUP_INVITE":

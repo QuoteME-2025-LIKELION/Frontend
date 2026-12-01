@@ -18,6 +18,10 @@ export default function ChangeMessage() {
   const messageMetaId = useId();
   const navigate = useNavigate();
   const location = useLocation();
+  const fromGroup = useRef(location.state?.backToPrevious === true);
+  const leaving = useRef(false);
+  const saving = useRef(false);
+  const mounted = useRef(false);
   const hasPushedHistoryGuard = useRef(false);
   const successNavigationTimer = useRef<ReturnType<typeof setTimeout> | null>(
     null
@@ -28,7 +32,8 @@ export default function ChangeMessage() {
   const { data: groupData, error: groupError } = useGroupQuery(
     isValidGroupId ? groupId : undefined
   );
-  const { mutateAsync: updateGroupMotto } = useUpdateGroupMottoMutation();
+  const { mutateAsync: updateGroupMotto, isPending } =
+    useUpdateGroupMottoMutation();
 
   const [showErrorToast, setShowErrorToast] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
@@ -57,7 +62,9 @@ export default function ChangeMessage() {
   }, [groupError, navigate]);
 
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       if (successNavigationTimer.current) {
         clearTimeout(successNavigationTimer.current);
       }
@@ -68,7 +75,6 @@ export default function ChangeMessage() {
     const currentPath = `${location.pathname}${location.search}${location.hash}`;
 
     if (!shouldConfirmExit || allowNavigation) {
-      hasPushedHistoryGuard.current = false;
       return;
     }
 
@@ -78,7 +84,8 @@ export default function ChangeMessage() {
     }
 
     const handlePopState = () => {
-      setShowExitModal(true);
+      if (leaving.current) return;
+      if (!saving.current) setShowExitModal(true);
       window.history.pushState({ changeMessageGuard: true }, "", currentPath);
     };
 
@@ -95,7 +102,15 @@ export default function ChangeMessage() {
     shouldConfirmExit,
   ]);
 
+  const returnToGroup = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (fromGroup.current) navigate(hasPushedHistoryGuard.current ? -2 : -1);
+    else navigate(`/group/${groupId}`, { replace: true });
+  };
+
   const handleSave = async () => {
+    if (!groupId || !groupData || saving.current || leaving.current) return;
     const newMotto = message.trim();
 
     if (countCodePoints(newMotto) > 20) {
@@ -103,26 +118,36 @@ export default function ChangeMessage() {
       setShowErrorToast(true);
       return;
     }
+    saving.current = true;
     try {
-      await updateGroupMotto({ groupId: groupId!, motto: newMotto });
+      await updateGroupMotto({ groupId, motto: newMotto });
+      if (!mounted.current) return;
       setAllowNavigation(true);
       setShowSuccessToast(true);
       successNavigationTimer.current = setTimeout(() => {
-        navigate(`/group/${groupId}`);
+        returnToGroup();
       }, 1500);
     } catch (err) {
+      if (!mounted.current) return;
       console.error("그룹 메시지 변경 오류:", err);
       setErrorMessage("그룹 메시지 변경에 실패했습니다.");
       setShowErrorToast(true);
+    } finally {
+      saving.current = false;
     }
   };
 
   const handleClose = () => {
+    if (saving.current) return;
+    if (showSuccessToast || allowNavigation) {
+      returnToGroup();
+      return;
+    }
     if (shouldConfirmExit) {
       setShowExitModal(true);
       return;
     }
-    navigate(`/group/${groupId}`);
+    returnToGroup();
   };
 
   const handleExitModalClose = () => {
@@ -131,7 +156,7 @@ export default function ChangeMessage() {
 
   const handleExitConfirm = () => {
     setAllowNavigation(true);
-    navigate(`/group/${groupId}`);
+    returnToGroup();
   };
 
   return (
@@ -186,6 +211,7 @@ export default function ChangeMessage() {
               placeholder="어떤 이야기를 나눌까요?"
               name="message"
               value={message}
+              disabled={!groupData || isPending || allowNavigation}
               {...codePointInputProps((value) => {
                 setDraftMessage(value);
                 setHasStartedEditing(true);
@@ -200,8 +226,12 @@ export default function ChangeMessage() {
           )}
         </S.Content>
         <S.BottomActionBar>
-          <S.ActionButton type="button" onClick={handleSave}>
-            저장하기
+          <S.ActionButton
+            type="button"
+            disabled={!groupData || isPending || allowNavigation}
+            onClick={handleSave}
+          >
+            {isPending ? "저장 중…" : "저장하기"}
           </S.ActionButton>
         </S.BottomActionBar>
       </S.Container>

@@ -361,8 +361,8 @@ export default function FriendGroup() {
                   searchGroups={searchResultGroups}
                   myGroupIdSet={myGroupIdSet}
                   showManagementButtons={!searchTerm}
-                  onCreateGroup={() => navigate("/create-group")}
-                  onOpenGroup={(groupId) => navigate(`/group/${groupId}`)}
+                  onCreateGroup={() => navigate("/create-group", { state: { backToPrevious: true } })}
+                  onOpenGroup={(groupId) => navigate(`/group/${groupId}`, { state: { backToPrevious: true } })}
                   onJoinGroup={handleJoinGroup}
                 />
               )}

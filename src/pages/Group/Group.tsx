@@ -34,14 +34,29 @@ export default function Group() {
     isValidGroupId ? groupId : undefined
   );
   const { data: myProfile } = useMyProfileQuery();
-  const myNickName = myProfile?.nickname || "";
-  const isLeader = groupData?.leaderNickname === myNickName;
-  const { data: joinRequests = [] } = useGroupJoinRequestsQuery(
-    isLeader ? groupId : undefined
+  const isMember =
+    groupData?.members?.some((member) => member.id === myProfile?.id) ?? false;
+  const joinRequestsQuery = useGroupJoinRequestsQuery(
+    isMember ? groupId : undefined
   );
-  const { data: sentInvitations = [] } = useGroupSentInvitationsQuery(
-    isLeader ? groupId : undefined
+  const invitationsQuery = useGroupSentInvitationsQuery(
+    isMember ? groupId : undefined
   );
+  const joinRequests = useMemo(
+    () => joinRequestsQuery.data ?? [],
+    [joinRequestsQuery.data]
+  );
+  const sentInvitations = invitationsQuery.data ?? [];
+  const isLeader =
+    isMember &&
+    (Array.isArray(joinRequestsQuery.data) ||
+      Array.isArray(invitationsQuery.data));
+  const isRegularMember =
+    isMember &&
+    !isLeader &&
+    [joinRequestsQuery.error, invitationsQuery.error].some(
+      (error) => axios.isAxiosError(error) && error.response?.status === 403
+    );
   const { mutateAsync: cancelGroupInvitation } =
     useCancelGroupInvitationMutation();
   const { mutateAsync: removeGroupMember } = useRemoveGroupMemberMutation();
@@ -274,7 +289,7 @@ export default function Group() {
       return;
     }
 
-    navigate(`/group/${groupId}/invite`);
+    navigate(`/group/${groupId}/invite`, { state: { backToPrevious: true } });
   }, [groupId, members.length, navigate]);
 
   const handleConfirmDeleteGroup = useCallback(async () => {
@@ -308,9 +323,10 @@ export default function Group() {
             "거절하시겠어요?",
           ]}
           cancelText="취소"
-          confirmText="거절"
+          confirmText={pendingJoinRequestId !== null ? "처리 중…" : "거절"}
           confirmColor="danger"
-          confirmDisabled={pendingJoinRequestId !== null}
+          busy={pendingJoinRequestId !== null}
+          keepOpenOnConfirm
           onClose={() => {
             if (!joinRequestInFlight.current) setJoinRequestRejection(null);
           }}
@@ -346,7 +362,10 @@ export default function Group() {
           showXBtn={false}
           title=""
           backgroundColor="primary"
-          onClickBackBtn={() => navigate(returnTo)}
+          onClickBackBtn={() => {
+            if (location.state?.backToPrevious === true) navigate(-1);
+            else navigate(returnTo, { replace: true });
+          }}
         />
         <S.Content>
           <GroupSummaryCard group={groupData} />
@@ -358,8 +377,12 @@ export default function Group() {
             onCancelInvitation={handleCancelInvitation}
             pendingJoinRequestId={pendingJoinRequestId}
             isLeader={isLeader}
+            isMember={isMember}
+            isRegularMember={isRegularMember}
             myMemberId={myProfile?.id}
-            onEditMessage={() => navigate(`/group/${groupId}/change-message`)}
+            onEditMessage={() =>
+              navigate(`/group/${groupId}/change-message`, { state: { backToPrevious: true } })
+            }
             onDeleteMember={handleDeleteMember}
             onAcceptJoinRequest={handleAcceptJoinRequest}
             onRejectJoinRequest={handleOpenRejectJoinRequest}

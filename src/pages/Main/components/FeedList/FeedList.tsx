@@ -365,7 +365,7 @@ export default function FeedList({
               </S.FilterOption>
             ))}
             {canCreateGroup && (
-              <S.FilterCreateLink to="/create-group">
+              <S.FilterCreateLink to="/create-group" state={{ backToPrevious: true }}>
                 그룹 만들기
               </S.FilterCreateLink>
             )}
