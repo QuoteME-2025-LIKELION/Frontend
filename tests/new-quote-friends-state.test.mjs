@@ -75,6 +75,23 @@ test('tag editing also recovers friend errors and still waits for tag requests',
   assert.equal(submit().disabled, false);
 });
 
+test('tag editing starts with the request list and omits the tabs without requests', () => {
+  const friends = {
+    data: [
+      { id: 2, nickname: '일반 친구' },
+      { id: 3, nickname: '요청 친구', introduction: '요청 친구의 소개' },
+    ],
+    isSuccess: true,
+  };
+  const html = render(friends, 'fix', { data: [{ requesterId: 3 }] });
+  assert.match(html, /role="group">.*>친구<.*>태그 요청</);
+  assert.match(html, /요청 친구의 소개/);
+  assert.doesNotMatch(html, /일반 친구|태그 요청을 보낸 분이에요/);
+  const withoutRequests = render(friends, 'fix');
+  assert.match(withoutRequests, /일반 친구/);
+  assert.doesNotMatch(withoutRequests, /role="group"/);
+});
+
 
 test('publication forwards selected AI summary and original but direct writing has neither', async () => {
   const ai = { content: '선택한 명언', summary: '선택한 명언', originalContent: '오늘 하루를 돌아보며 충분히 긴 원문을 기록합니다' };

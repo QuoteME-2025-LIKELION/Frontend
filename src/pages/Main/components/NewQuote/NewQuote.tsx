@@ -33,6 +33,7 @@ export default function NewQuote({
     null
   );
   const [keyword, setKeyword] = useState("");
+  const [showRequests, setShowRequests] = useState(true);
   const [showErrorToast, setShowErrorToast] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const {
@@ -63,11 +64,17 @@ export default function NewQuote({
   const selectedFriends = tagCandidates.filter((friend) =>
     selectedIds.includes(friend.id)
   );
-  const filteredFriends = tagCandidates.filter((friend) =>
-    friend.nickname.toLowerCase().includes(keyword.trim().toLowerCase())
-  );
   const isSubmitting = isCreatingQuote || isUpdatingQuoteTags;
   const requesterIds = new Set(tagRequests.map((request) => request.requesterId));
+  const hasRequests =
+    mode === "fix" && tagCandidates.some((friend) => requesterIds.has(friend.id));
+  const requestsActive = hasRequests && showRequests;
+  const searchTerm = keyword.trim().toLowerCase();
+  const filteredFriends = tagCandidates.filter(
+    (friend) =>
+      (!hasRequests || requesterIds.has(friend.id) === requestsActive) &&
+      friend.nickname.toLowerCase().includes(searchTerm)
+  );
 
   const toggleSelect = (id: number) => {
     if (isSubmitting) return;
@@ -207,7 +214,30 @@ export default function NewQuote({
                   </S.SelectedUser>
                 ))}
               </S.SelectedList>
+              {hasRequests && (
+                <S.TagTabs role="group" aria-label="태그 목록 보기">
+                  <S.TagTab
+                    type="button"
+                    aria-pressed={!requestsActive}
+                    onClick={() => setShowRequests(false)}
+                  >
+                    친구
+                  </S.TagTab>
+                  <S.TagTab
+                    type="button"
+                    aria-pressed={requestsActive}
+                    onClick={() => setShowRequests(true)}
+                  >
+                    태그 요청
+                  </S.TagTab>
+                </S.TagTabs>
+              )}
               <S.TagList>
+                {hasRequests && filteredFriends.length === 0 && (
+                  <S.Description role="status">
+                    {searchTerm ? "검색 결과가 없습니다." : "태그할 수 있는 친구가 없어요."}
+                  </S.Description>
+                )}
                 {filteredFriends.map((friend, index) => {
                   const isSelected = selectedIds.includes(friend.id);
                   const isLast = index === filteredFriends.length - 1;
@@ -228,9 +258,7 @@ export default function NewQuote({
                       )}
                       <S.UserBox>
                         <S.Username>{friend.nickname}</S.Username>
-                        <S.Intro>
-                          {requesterIds.has(friend.id) ? "태그 요청을 보낸 분이에요." : friend.introduction}
-                        </S.Intro>
+                        <S.Intro>{friend.introduction}</S.Intro>
                       </S.UserBox>
                       <S.Checkbox>
                         <img
