@@ -71,7 +71,7 @@ export async function createQuoteShareImage(data: QuoteShareData): Promise<Blob>
     loadBackground(),
     document.fonts.load('400 160px "HSBombaram"', `${date.month} ${date.day}`),
     document.fonts.load('500 92px "KoPubWorldBatang"', content),
-    document.fonts.load('300 80px "KoPubWorldBatang"', `${data.authorName} ${data.taggedNames?.join(" ") ?? ""} oct 화요일 31 QuoteMe “`),
+    document.fonts.load('500 80px "KoPubWorldBatang"', `${data.authorName} ${data.taggedNames?.join(" ") ?? ""} ${date.weekday} QuoteMe “`),
   ]);
   const canvas = document.createElement("canvas");
   canvas.width = SHARE_IMAGE_SIZE.width;
@@ -80,25 +80,31 @@ export async function createQuoteShareImage(data: QuoteShareData): Promise<Blob>
   if (!ctx) throw new Error("공유 이미지를 생성할 수 없습니다.");
   ctx.drawImage(background, 0, 0, canvas.width, canvas.height);
   ctx.textBaseline = "top";
-  ctx.fillStyle = "#fafafa";
+  const muted = "rgba(255, 255, 255, 0.75)";
+  ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
   ctx.font = '500 80px "HSBombaram"';
-  ctx.fillText(date.month, 540, 100);
-  ctx.fillStyle = "#aec2d4";
-  ctx.font = '300 34px "KoPubWorldBatang"';
-  ctx.fillText(date.weekday, 540, 188);
-  ctx.fillStyle = "#fafafa";
+  ctx.fillText(date.month, 540, 90);
+  ctx.fillStyle = muted;
+  ctx.font = '500 33px "KoPubWorldBatang"';
+  ctx.fillText(date.weekday, 540, 180);
+  ctx.fillStyle = "#ffffff";
   ctx.font = '400 160px "HSBombaram"';
-  ctx.fillText(date.day, 540, 240);
+  ctx.fillText(date.day, 540, 225);
 
   ctx.textAlign = "left";
-  const fontSize = 92;
-  const lineHeight = fontSize * 1.44;
+  let fontSize = 92;
   ctx.font = `500 ${fontSize}px "KoPubWorldBatang"`;
   const measureQuote = (text: string) => ctx.measureText(text).width;
   let lines = wrapShareText(content, 952, measureQuote);
-  // 긴 단어 때문에 불필요하게 줄이 늘어나면 글자 단위로 배치해 92px을 유지한다.
   if (lines.length > 3) lines = wrapShareText(content, 952, measureQuote, false);
+  while (lines.length > 3 && fontSize > 18) {
+    fontSize -= 2;
+    ctx.font = `500 ${fontSize}px "KoPubWorldBatang"`;
+    lines = wrapShareText(content, 952, measureQuote, false);
+  }
+  if (lines.length > 3) throw new Error("명언이 너무 길어 공유 이미지에 담을 수 없습니다.");
+  const lineHeight = (fontSize * 117) / 92;
   // 마지막 줄의 실제 글자 하단을 구분선에서 64px 위에 고정한다.
   ctx.textBaseline = "alphabetic";
   const descent = ctx.measureText(lines.at(-1) ?? "").actualBoundingBoxDescent || 0;
@@ -107,31 +113,31 @@ export async function createQuoteShareImage(data: QuoteShareData): Promise<Blob>
   if (firstBaseline - fontSize < 430) throw new Error("명언이 너무 길어 공유 이미지에 담을 수 없습니다.");
   lines.forEach((line, index) => ctx.fillText(line, 64, firstBaseline + index * lineHeight));
   ctx.textBaseline = "top";
-  ctx.font = '300 140px "KoPubWorldBatang"';
+  ctx.font = '500 140px "KoPubWorldBatang"';
   // 줄 수와 관계없이 명언 첫 줄을 기준으로 같은 간격을 둔다.
   ctx.fillText("“", 64, firstBaseline - fontSize - 130);
 
-  ctx.strokeStyle = "#aec2d4";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = muted;
+  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(64, 993);
   ctx.lineTo(1016, 993);
   ctx.stroke();
-  ctx.fillStyle = "#aec2d4";
-  ctx.font = '300 34px "KoPubWorldBatang"';
+  ctx.fillStyle = muted;
+  ctx.font = '500 33px "KoPubWorldBatang"';
   const author = getShareAuthor(data.authorName, data.authorBirthYear);
   const tags = data.taggedNames?.length ? `with ${data.taggedNames.join(", ")}` : "";
   const measure = (text: string) => ctx.measureText(text).width;
   // 양쪽 문구가 긴 경우 태그를 다음 행으로 내려 겹치지 않게 한다.
   const authorLines = wrapShareText(author, 952, measure);
-  authorLines.forEach((line, index) => ctx.fillText(line, 64, 1044 + index * 45));
+  authorLines.forEach((line, index) => ctx.fillText(line, 64, 1038 + index * 45));
   if (tags) {
     const sameRow = authorLines.length === 1 && measure(author) + measure(tags) + 48 <= 952;
-    let tagSize = 34;
+    let tagSize = 33;
     let tagLines: string[];
-    const top = sameRow ? 1044 : 1044 + authorLines.length * 45 + 10;
+    const top = sameRow ? 1038 : 1038 + authorLines.length * 45 + 12;
     do {
-      ctx.font = `300 ${tagSize}px "KoPubWorldBatang"`;
+      ctx.font = `500 ${tagSize}px "KoPubWorldBatang"`;
       tagLines = wrapShareText(tags, 952, (text) => ctx.measureText(text).width);
       if (top + tagLines.length * tagSize * 1.35 <= 1210) break;
       tagSize -= 2;
@@ -140,10 +146,10 @@ export async function createQuoteShareImage(data: QuoteShareData): Promise<Blob>
     ctx.textAlign = "right";
     tagLines.forEach((line, index) => ctx.fillText(line, 1016, top + index * tagSize * 1.35));
   }
-  ctx.fillStyle = "#fafafa";
+  ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
-  ctx.font = '300 36px "KoPubWorldBatang"';
-  ctx.fillText("QuoteMe", 540, 1258);
+  ctx.font = '500 36px "KoPubWorldBatang"';
+  ctx.fillText("QuoteMe", 540, 1254);
   return new Promise((resolve, reject) => canvas.toBlob(
     (blob) => blob ? resolve(blob) : reject(new Error("공유 이미지 저장에 실패했습니다.")), "image/png"
   ));

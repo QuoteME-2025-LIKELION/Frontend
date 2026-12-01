@@ -14,6 +14,7 @@ import { useQuoteImageDownload } from "@/hooks/share/useQuoteImageDownload";
 import type { MyQuote } from "@/types/feed.type";
 import { formatCustomDate } from "@/utils/date/formatCustomDate";
 import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
+import { splitHomeQuote } from "@/utils/quote/splitHomeQuote";
 
 import * as S from "./HomeBox.styles";
 
@@ -55,28 +56,9 @@ export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxP
     key: String(index), nickname,
   }));
   const taggedNicknames = tagMembers.map((tag) => tag.nickname);
-  let line1: string, line2: string;
-
-  // 내 피드 내용이 존재한다면 두 줄로 분리
-  // 존재하지 않는다면 피드 작성하도록 유도
-  if (hasFeed) {
-    if (quoteContent.length <= 10) {
-      [line1, line2] = [quoteContent, ""];
-    } else {
-      const middle = Math.floor(quoteContent.length / 2);
-      const splitPoint = quoteContent.lastIndexOf(" ", middle);
-      if (splitPoint !== -1) {
-        line1 = quoteContent.substring(0, splitPoint);
-        line2 = quoteContent.substring(splitPoint + 1);
-      } else {
-        line1 = quoteContent.substring(0, middle);
-        line2 = quoteContent.substring(middle);
-      }
-    }
-  } else {
-    line1 = "오늘 있었던 일을 바탕으로";
-    line2 = "나만의 명언을 남겨보세요.";
-  }
+  const [line1, line2] = hasFeed
+    ? splitHomeQuote(quoteContent)
+    : ["오늘 있었던 일을 바탕으로", "나만의 명언을 남겨보세요."];
 
   const handleShare = () => {
     const shareProcess = () =>
