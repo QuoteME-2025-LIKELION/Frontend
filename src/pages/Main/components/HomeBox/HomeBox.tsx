@@ -6,6 +6,7 @@ import bookmarkFilledIcon from "@/assets/icons/archive/bookmark-filled.svg";
 import bookmarkOutlineIcon from "@/assets/icons/archive/bookmark-outline.svg";
 import shareIcon from "@/assets/icons/archive/share.svg";
 import userIcon from "@/assets/icons/archive/user.svg";
+import ToastModal from "@/components/ToastModal/ToastModal";
 import {
   useBookmarkQuoteMutation,
   useUnbookmarkQuoteMutation,
@@ -30,6 +31,7 @@ export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxP
   const tagButtonRef = useRef<HTMLButtonElement>(null);
   const tagBoxRef = useRef<HTMLDivElement | null>(null);
   const downloadQuoteImage = useQuoteImageDownload();
+  const [bookmarkToast, setBookmarkToast] = useState("");
   const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
   const [bookmarkOverrides, setBookmarkOverrides] = useState<
     Record<number, boolean>
@@ -92,6 +94,9 @@ export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxP
       } else {
         await bookmarkQuote(quoteId);
       }
+      setBookmarkToast(
+        isBookmarked ? "북마크를 해제했어요." : "북마크에 추가했어요."
+      );
     } catch {
       setBookmarkOverrides((prev) => ({ ...prev, [quoteId]: isBookmarked }));
     }
@@ -132,6 +137,11 @@ export default function HomeBox({ date, myQuote, onShare, onEditTags }: HomeBoxP
 
   return (
     <S.Container onClick={() => setIsTagMenuOpen(false)}>
+      <ToastModal
+        isVisible={Boolean(bookmarkToast)}
+        text={bookmarkToast}
+        onClose={() => setBookmarkToast("")}
+      />
       <S.DateBox>
         <S.Month>{month}</S.Month>
         <S.Weekday>{weekday}</S.Weekday>

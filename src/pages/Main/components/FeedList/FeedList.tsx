@@ -182,7 +182,7 @@ export default function FeedList({
           delete next[quoteId];
           return next;
         });
-        setToastMessage("북마크가 해제되었습니다.");
+        setToastMessage("북마크를 해제했어요.");
       } else {
         await bookmarkQuote(quoteId);
         setBookmarkOverrides((prev) => {
@@ -190,7 +190,7 @@ export default function FeedList({
           delete next[quoteId];
           return next;
         });
-        setToastMessage("북마크에 추가되었습니다.");
+        setToastMessage("북마크에 추가했어요.");
       }
     } catch (err) {
       setBookmarkOverrides((prev) => ({ ...prev, [quoteId]: isBookmarked }));

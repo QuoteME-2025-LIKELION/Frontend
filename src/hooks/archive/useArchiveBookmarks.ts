@@ -54,7 +54,7 @@ export function useArchiveBookmarks(month?: string) {
         }
       );
       setToastMessage(
-        isBookmarked ? "북마크가 해제되었습니다." : "북마크에 추가되었습니다."
+        isBookmarked ? "북마크를 해제했어요." : "북마크에 추가했어요."
       );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: archiveQueryKeys.all }),
