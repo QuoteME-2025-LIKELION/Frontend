@@ -105,7 +105,8 @@ test('quote transport serializes direct and AI creation with the existing server
   globalThis.__aiContractTransport = { post: async (path, body) => calls.push([path, JSON.parse(JSON.stringify(body))]) };
   const stub = url('export default globalThis.__aiContractTransport;');
   const source = await readFile(new URL('../src/api/quoteApi.ts', import.meta.url), 'utf8');
-  const { quoteApi } = await import(url(compile(source).replace('"@/api/api"', JSON.stringify(stub))));
+  const { quoteApi } = await import(url(compile(source).replace('"@/api/api"', JSON.stringify(stub))
+    .replace('"@/demo/mode"', JSON.stringify(url("export const isPortfolio = false;")))));
   await quoteApi.createQuote({ content: '직접 쓴 명언', taggedMemberIds: [] });
   await quoteApi.createQuote({ content: '추천 명언', originalContent: '기록한 원문', summary: '추천 명언', taggedMemberIds: [2] });
   assert.deepEqual(calls, [

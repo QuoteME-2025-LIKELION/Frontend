@@ -13,7 +13,12 @@ async function enableMocking() {
   const { worker } = await import("./mocks/browser");
   return worker.start({
     onUnhandledRequest(request, print) {
-      if (isPortfolio && new URL(request.url).pathname.startsWith("/api/")) {
+      const url = new URL(request.url);
+      if (
+        isPortfolio &&
+        url.pathname.startsWith("/api/") &&
+        !(url.origin === window.location.origin && url.pathname === "/api/recommend")
+      ) {
         print.error();
       }
     },

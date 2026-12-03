@@ -1,4 +1,5 @@
 import api from "@/api/api";
+import { isPortfolio } from "@/demo/mode";
 import type { MyQuote, OtherQuote, QuoteTag, QuoteTagStatus } from "@/types/feed.type";
 
 interface RsData<T> {
@@ -67,12 +68,14 @@ export interface SummarizeQuoteResponse {
 }
 
 export interface AiUsageResponse {
+  enabled?: boolean;
   usedCount: number;
   remainingCount: number;
   limitPerDay: number;
 }
 
 export interface AiUsageApiResponse {
+  enabled?: boolean;
   usedCount?: number;
   remainingCount?: number;
   limitPerDay?: number;
@@ -146,6 +149,14 @@ export const quoteApi = {
   unbookmarkQuote: (quoteId: number) =>
     api.delete(`/api/quotes/${quoteId}/bookmark`),
   summarizeQuote: (payload: SummarizeQuoteRequest) =>
-    api.post<SummarizeQuoteResponse>("/api/quotes/summarize", payload),
-  getAiUsage: () => api.get<AiUsageApiResponse>("/api/quotes/ai-usage"),
+    api.post<SummarizeQuoteResponse>(
+      isPortfolio ? "/api/recommend" : "/api/quotes/summarize",
+      payload,
+      isPortfolio ? { timeout: 25_000 } : undefined
+    ),
+  getAiUsage: () =>
+    api.get<AiUsageApiResponse>(
+      isPortfolio ? "/api/recommend" : "/api/quotes/ai-usage",
+      isPortfolio ? { timeout: 8_000 } : undefined
+    ),
 };

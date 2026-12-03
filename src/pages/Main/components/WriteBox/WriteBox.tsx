@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import ToastModal from "@/components/ToastModal/ToastModal";
+import { isPortfolio } from "@/demo/mode";
 import type { QuoteDraft } from "@/types/feed.type";
 import { codePointInputProps, countCodePoints } from "@/utils/codePoint";
 import type { AiRequestState } from "@/utils/quote/aiUsage";
@@ -59,12 +60,10 @@ export default function WriteBox({
   const day = dayNames[today.getDay()];
   const trimmedText = value.trim();
   const trimmedLength = countCodePoints(trimmedText);
-  const canUseAi =
-    trimmedLength > 0 &&
-    aiRequestState === "available";
+  const canUseAi = trimmedLength > 0 && aiRequestState === "available";
   const aiButtonLabel = {
     loading: "사용량 확인 중",
-    unavailable: "AI 추천 받기",
+    unavailable: isPortfolio ? "AI 추천 이용 불가" : "AI 추천 받기",
     exhausted: "오늘 추천 횟수 소진",
     available: "AI 추천 받기",
   }[aiRequestState];
@@ -155,9 +154,15 @@ export default function WriteBox({
         <S.WriteBody>
           <S.GuideBox>
             <S.Guide id={guideId}>
-              오늘의 명언을 직접 적고 <br />
-              그대로 게시하거나 <br />
-              AI에게 명언을 추천 받을 수 있어요.
+              {isPortfolio && aiRequestState === "unavailable" ? (
+                "작성한 글은 이 브라우저에 저장돼요."
+              ) : (
+                <>
+                  오늘의 명언을 직접 적고 <br />
+                  그대로 게시하거나 <br />
+                  AI에게 명언을 추천 받을 수 있어요.
+                </>
+              )}
             </S.Guide>
             <S.InfoWrap
               ref={infoWrapRef}

@@ -22,7 +22,7 @@ export function normalizeAiUsage(data: AiUsageApiResponse): AiUsageResponse {
   ) {
     throw new Error("Invalid AI usage response");
   }
-  return { usedCount, remainingCount, limitPerDay };
+  return { usedCount, remainingCount, limitPerDay, ...(data.enabled === false && { enabled: false }) };
 }
 
 // 유효한 사용량 조회가 끝난 뒤에만 남은 횟수로 소진 여부를 판정한다.
@@ -32,6 +32,6 @@ export function getAiRequestState(
   isError: boolean
 ): AiRequestState {
   if (isFetching) return "loading";
-  if (isError || !usage) return "unavailable";
+  if (isError || !usage || usage.enabled === false) return "unavailable";
   return usage.remainingCount > 0 ? "available" : "exhausted";
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { AiUsageResponse } from "@/api/quoteApi";
 import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
+import { isPortfolio } from "@/demo/mode";
 import { quoteQueryKeys, useQuoteSummaryQuery } from "@/hooks/queries/useQuoteQueries";
 import theme from "@/styles/theme";
 import type { AiRequestState } from "@/utils/quote/aiUsage";
@@ -68,12 +69,12 @@ export default function RecommendList({
         : "-/-";
 
   useEffect(() => {
-    if (dataUpdatedAt === 0 && errorStatus !== 429) return;
+    if (dataUpdatedAt === 0 && errorStatus !== 429 && !(isPortfolio && isError)) return;
 
     void queryClient.invalidateQueries({
       queryKey: quoteQueryKeys.aiUsage(),
     });
-  }, [dataUpdatedAt, errorStatus, queryClient]);
+  }, [dataUpdatedAt, errorStatus, isError, queryClient]);
 
   return (
     <S.Container>
@@ -128,7 +129,7 @@ export default function RecommendList({
         />
         {summaryData && !isFetching && !isError && quotes.length === 0 && (
           <S.StatusText role="status">
-            추천 결과가 없어요. 횟수는 차감되지 않았어요.
+            {isPortfolio ? "추천 결과가 없어요." : "추천 결과가 없어요. 횟수는 차감되지 않았어요."}
           </S.StatusText>
         )}
         {quotes.map((q) => (
