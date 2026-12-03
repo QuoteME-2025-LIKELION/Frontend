@@ -6,6 +6,7 @@ import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
 import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
+import { isPortfolio } from "@/demo/mode";
 import { useNoticesQuery } from "@/hooks/queries/useNoticeQueries";
 
 import * as S from "./Notice.styles";
@@ -70,6 +71,9 @@ export default function Notice() {
                       <S.ImportantDate>
                         {formatNoticeDate(notice.createDate)}
                       </S.ImportantDate>
+                      {isPortfolio && notice.content?.trim() && (
+                        <S.ImportantContent>{notice.content}</S.ImportantContent>
+                      )}
                     </S.ImportantItem>
                   ))}
                 </S.ImportantList>

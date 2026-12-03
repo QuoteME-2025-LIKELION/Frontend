@@ -1,5 +1,18 @@
 import { http, HttpResponse } from "msw";
 
+import { isPortfolio } from "@/demo/mode";
+import {
+  demoQuoteView,
+  getDemoQuoteViews,
+  getDemoSampleQuoteViews,
+} from "@/demo/quoteViews";
+import {
+  changeDemoQuotes,
+  getDemoQuotes,
+  setDemoSampleBookmark,
+} from "@/demo/storage";
+import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
+
 import {
   mockGroups,
   getMockMember,
@@ -11,6 +24,32 @@ import {
   getMockFeedQuotes,
   mockState,
 } from "../state";
+
+function getDailyFeed(groupId: string | null, date: string | null, now: Date) {
+  if (!isPortfolio) return getMockFeedQuotes(groupId);
+  if (date && date !== formatDateToYYYYMMDD(now)) return [];
+
+  const memberIds =
+    groupId === null
+      ? mockFriendIds
+      : (mockGroups
+          .find((group) => group.id === Number(groupId))
+          ?.members.map((member) => member.id) ?? []);
+  return getDemoSampleQuoteViews(now).filter((quote) =>
+    memberIds.includes(quote.authorMemberId)
+  );
+}
+
+async function bookmarkPortfolioQuote(id: number, isBookmarked: boolean) {
+  if (getDemoQuotes().some((quote) => quote.id === id)) {
+    await changeDemoQuotes((quotes) => {
+      const quote = quotes.find((item) => item.id === id);
+      if (quote) quote.isBookmarked = isBookmarked;
+    });
+  } else {
+    setDemoSampleBookmark(id, isBookmarked);
+  }
+}
 
 export const quotesHandlers = [
   // ==========================================
@@ -32,6 +71,29 @@ export const quotesHandlers = [
         { message: "수락된 친구만 태그할 수 있습니다." },
         { status: 400 }
       );
+    }
+    if (isPortfolio) {
+      if (
+        typeof body.content !== "string" ||
+        !body.content.trim() ||
+        Array.from(body.content.trim()).length > 30
+      ) {
+        return HttpResponse.json(
+          { message: "명언은 30자까지 작성할 수 있어요." },
+          { status: 400 }
+        );
+      }
+      const quote = await changeDemoQuotes((quotes) => {
+        const item = {
+          ...body,
+          taggedMemberIds: body.taggedMemberIds ?? [],
+          id: Math.max(Date.now(), (quotes[0]?.id ?? 0) + 1),
+          createDate: new Date().toISOString(),
+        };
+        quotes.unshift(item);
+        return item;
+      });
+      return HttpResponse.json(demoQuoteView(quote), { status: 201 });
     }
     const taggedMemberNames = (body.taggedMemberIds || [])
       .map((id) => getMockMember(id)?.nickname)
@@ -78,41 +140,61 @@ export const quotesHandlers = [
   http.get("/api/quotes", ({ request }) => {
     const url = new URL(request.url);
     const groupId = url.searchParams.get("groupId");
-    const otherQuotes = getMockFeedQuotes(groupId);
+    const date = url.searchParams.get("date");
+    const now = new Date();
+    const otherQuotes = getDailyFeed(groupId, date, now);
     const members =
       groupId === null
-        ? []
+        ? isPortfolio
+          ? mockFriendIds.map(getMockMember).filter(Boolean)
+          : []
         : (mockGroups.find((group) => group.id === Number(groupId))?.members ??
           []);
-    const writtenMemberIds = new Set([1, 2, 3, 4, 6]);
-    const unwrittenMembers = members
+    const localQuotes = isPortfolio ? getDemoQuoteViews(date) : [];
+    const writtenMemberIds = new Set(
+      isPortfolio
+        ? [1, ...otherQuotes.map((quote) => quote.authorMemberId)]
+        : [1, 2, 3, 4, 6]
+    );
+    const showUnwritten =
+      !isPortfolio || !date || date === formatDateToYYYYMMDD(now);
+    const unwrittenMembers = (showUnwritten ? members : [])
       .filter((member) => !writtenMemberIds.has(member.id))
       .map((member) => ({
         memberId: member.id,
         nickname: member.nickname,
         profileImage: member.profileImage,
+        ...(isPortfolio && { introduction: member.introduction }),
       }));
     return HttpResponse.json({
-      myQuotes: [
-        {
-          id: 1,
-          content: "여자니까 이해해주길",
-          groupName: "야매철학자들",
-          authorNickname: "손지수",
-          birthYear: "2000",
-          originalContent: null,
-          taggedNicknames: mockState.mockMyQuoteTags.map((tag) => tag.nickname),
-          tags: mockState.mockMyQuoteTags,
-          isBookmarked: mockState.mockMyQuoteIsBookmarked,
-        },
-      ],
+      myQuotes: isPortfolio
+        ? localQuotes
+        : [
+            {
+              id: 1,
+              content: "여자니까 이해해주길",
+              groupName: "퇴근 후 한 줄",
+              authorNickname: "해원",
+              birthYear: "2000",
+              originalContent: null,
+              taggedNicknames: mockState.mockMyQuoteTags.map(
+                (tag) => tag.nickname
+              ),
+              tags: mockState.mockMyQuoteTags,
+              isBookmarked: mockState.mockMyQuoteIsBookmarked,
+            },
+          ],
       otherQuotes,
       unwrittenMembers,
     });
   }),
   http.get("/api/quotes/feed", ({ request }) => {
     const url = new URL(request.url);
-    const items = getMockFeedQuotes(url.searchParams.get("groupId"));
+    const items = getDailyFeed(
+      url.searchParams.get("groupId"),
+      url.searchParams.get("date"),
+      new Date()
+    );
     return HttpResponse.json({
       resultCode: "200",
       message: "200-1",
@@ -133,10 +215,26 @@ export const quotesHandlers = [
   // ==========================================
   // 6. 태그 요청 (Tag Requests)
   // ==========================================
-  http.patch("/api/quotes/:quoteId/tags", async ({ request }) => {
+  http.patch("/api/quotes/:quoteId/tags", async ({ request, params }) => {
     const body = (await request.json()) as {
       taggedMemberIds?: number[];
     };
+    if (isPortfolio) {
+      const quoteId = Number(params.quoteId);
+      const ids = [...new Set(body.taggedMemberIds ?? [])];
+      if (ids.some((id) => !mockFriendIds.includes(id))) {
+        return HttpResponse.json(
+          { message: "수락된 친구만 태그할 수 있습니다." },
+          { status: 400 }
+        );
+      }
+      const saved = await changeDemoQuotes((quotes) => {
+        const quote = quotes.find((item) => item.id === quoteId);
+        if (quote) quote.taggedMemberIds = ids;
+        return Boolean(quote);
+      });
+      return new HttpResponse(null, { status: saved ? 200 : 404 });
+    }
     if (
       (body.taggedMemberIds ?? []).some(
         (id) =>
@@ -231,20 +329,24 @@ export const quotesHandlers = [
   // ==========================================
   // 7. 북마크 (Bookmark)
   // ==========================================
-  http.post("/api/quotes/:quoteId/bookmark", ({ params }) => {
-    mockArchiveBookmarkIds.add(Number(params.quoteId));
-    if (Number(params.quoteId) === 1) {
-      mockState.mockMyQuoteIsBookmarked = true;
+  http.post("/api/quotes/:quoteId/bookmark", async ({ params }) => {
+    const id = Number(params.quoteId);
+    if (isPortfolio) await bookmarkPortfolioQuote(id, true);
+    else {
+      mockArchiveBookmarkIds.add(id);
+      if (id === 1) mockState.mockMyQuoteIsBookmarked = true;
     }
     return HttpResponse.json(
       { resultCode: "201", message: "북마크에 추가되었습니다." },
       { status: 201 }
     );
   }),
-  http.delete("/api/quotes/:quoteId/bookmark", ({ params }) => {
-    mockArchiveBookmarkIds.delete(Number(params.quoteId));
-    if (Number(params.quoteId) === 1) {
-      mockState.mockMyQuoteIsBookmarked = false;
+  http.delete("/api/quotes/:quoteId/bookmark", async ({ params }) => {
+    const id = Number(params.quoteId);
+    if (isPortfolio) await bookmarkPortfolioQuote(id, false);
+    else {
+      mockArchiveBookmarkIds.delete(id);
+      if (id === 1) mockState.mockMyQuoteIsBookmarked = false;
     }
     return new HttpResponse(null, { status: 200 });
   }),

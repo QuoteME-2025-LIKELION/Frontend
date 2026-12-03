@@ -46,6 +46,10 @@ export const InfoRow = styled.button`
   gap: 1rem;
   border-bottom: 1px solid ${theme.colors["grey-100"]};
   text-align: left;
+
+  &:disabled {
+    cursor: default;
+  }
 `;
 
 export const RowLabel = styled.span`

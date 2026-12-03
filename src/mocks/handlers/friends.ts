@@ -1,5 +1,7 @@
 import { http, HttpResponse } from "msw";
 
+import { isPortfolio } from "@/demo/mode";
+
 import {
   MOCK_PROFILE_IMAGE,
   getMockMember,
@@ -24,6 +26,9 @@ export const friendsHandlers = [
     const receiverId = Number(params.targetId);
     const member = getMockMember(receiverId);
     if (!member) return new HttpResponse(null, { status: 404 });
+    if (isPortfolio && mockFriendIds.includes(receiverId)) {
+      return HttpResponse.json({ message: "이미 친구로 등록되어 있어요." }, { status: 400 });
+    }
     if (
       mockState.mockFriendRequests.some((item) =>
         item.direction === "SENT"
@@ -40,7 +45,7 @@ export const friendsHandlers = [
       requestId: mockState.nextFriendRequestId++,
       direction: "SENT",
       senderId: 1,
-      senderNickname: "손지수",
+      senderNickname: "해원",
       senderProfileImage: MOCK_PROFILE_IMAGE,
       receiverId,
       receiverNickname: member.nickname,
@@ -103,7 +108,11 @@ export const friendsHandlers = [
     );
     return new HttpResponse(null, { status: 200 });
   }),
-  http.delete("/api/friends/:friendId", () => {
+  http.delete("/api/friends/:friendId", ({ params }) => {
+    if (isPortfolio) {
+      const index = mockFriendIds.indexOf(Number(params.friendId));
+      if (index >= 0) mockFriendIds.splice(index, 1);
+    }
     return new HttpResponse(null, { status: 200 });
   }),
 ];

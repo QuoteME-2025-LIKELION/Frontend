@@ -9,6 +9,7 @@ import Header from "@/components/Header/Header";
 import PageTitle from "@/components/PageTitle/PageTitle";
 import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
+import { isPortfolio } from "@/demo/mode";
 import { useLogoutMutation } from "@/hooks/queries/useAuthQueries";
 import {
   useAccountProfileQuery,
@@ -104,6 +105,7 @@ export default function AccountSetting() {
   };
 
   const getProviderStatus = (provider: LinkedProvider) => {
+    if (isPortfolio) return "준비 중";
     if (isAccountProfilePending) return "확인 중";
     if (isAccountProfileError || !accountProfile) return "확인 불가";
     if (Array.isArray(accountProfile.linkedAccounts)) {
@@ -132,7 +134,7 @@ export default function AccountSetting() {
       setToastMessage("계정 이메일을 불러오지 못했어요.");
       return;
     }
-    if (currentBirthYear === null) {
+    if (currentBirthYear === null && !isPortfolio) {
       setSheetType("birth");
       setToastMessage("출생연도를 선택해 주세요.");
       return;
@@ -148,7 +150,7 @@ export default function AccountSetting() {
       await updateAccountMutation.mutateAsync({
         email: accountProfile.email,
         gender: currentGender,
-        birthYear: String(currentBirthYear),
+        birthYear: currentBirthYear?.toString() ?? "",
       });
       setSheetType(null);
       setToastMessage("계정 정보가 저장되었습니다.");
@@ -239,14 +241,22 @@ export default function AccountSetting() {
                 <S.RowLabel>출생연도</S.RowLabel>
                 <S.RowValue>{formatBirthYear(savedBirthYear)}</S.RowValue>
               </S.InfoRow>
-              <S.InfoRow type="button" onClick={() => navigate("/blocked-members")}>
+              <S.InfoRow
+                type="button"
+                disabled={isPortfolio}
+                onClick={() => navigate("/blocked-members")}
+              >
                 <S.RowLabel>차단 목록</S.RowLabel>
-                <S.BlockedValue>
-                  {isModerationPreview && `${blockedMembers.length}명`}
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-                    <path d="M9 6L15 12L9 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </S.BlockedValue>
+                {isPortfolio ? (
+                  <S.RowValue>준비 중</S.RowValue>
+                ) : (
+                  <S.BlockedValue>
+                    {isModerationPreview && `${blockedMembers.length}명`}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                      <path d="M9 6L15 12L9 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </S.BlockedValue>
+                )}
               </S.InfoRow>
             </S.InfoList>
           </S.Section>
@@ -300,7 +310,13 @@ export default function AccountSetting() {
           </S.LogoutButton>
           <S.DeleteButton
             type="button"
-            onClick={() => navigate("/account-delete", { state: { backToPrevious: true } })}
+            onClick={() => {
+              if (isPortfolio) {
+                setToastMessage("데모에서는 계정을 삭제할 수 없어요.");
+                return;
+              }
+              navigate("/account-delete", { state: { backToPrevious: true } });
+            }}
           >
             계정삭제
           </S.DeleteButton>

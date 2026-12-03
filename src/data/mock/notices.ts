@@ -43,3 +43,23 @@ export const mockNotices = [
     createDate: "2026-02-01T08:00:00",
   },
 ];
+
+
+export const portfolioNotices = [
+  {
+    id: 1,
+    type: "NOTICE",
+    important: true,
+    title: "QuoteMe 데모 이용 안내",
+    content: "로그인 없이 샘플 피드를 둘러보고 명언을 작성할 수 있어요. 프로필과 직접 작성한 명언은 이 브라우저에 저장돼요.",
+    createDate: "2026-12-04T10:00:00",
+  },
+  {
+    id: 2,
+    type: "NOTICE",
+    important: false,
+    title: "작성한 명언 다시 보기",
+    content: "게시한 명언은 아카이브의 ‘내 명언’에서 볼 수 있어요. 프로필 관리에서 닉네임과 자기소개를 바꿀 수 있어요.",
+    createDate: "2026-12-04T09:00:00",
+  },
+];

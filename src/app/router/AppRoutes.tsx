@@ -1,7 +1,9 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import Spinner from "@/components/Spinner/Spinner";
+import { isPortfolio } from "@/demo/mode";
+import { hasDemoSession } from "@/demo/storage";
 import GuestRoute from "@/layouts/GuestRoute";
 import ProtectedRoute from "@/layouts/ProtectedRoute";
 import OAuthCallback from "@/OAuthCallback";
@@ -11,6 +13,7 @@ import Start from "@/pages/Start/Start";
 
 import RouteErrorBoundary from "./RouteErrorBoundary";
 
+const DemoOnboarding = lazy(() => import("@/demo/DemoOnboarding"));
 const Archive = lazy(() => import("@/pages/Archive/Archive"));
 const Bookmarks = lazy(() => import("@/pages/Archive/Bookmarks/Bookmarks"));
 const CalendarPage = lazy(
@@ -41,7 +44,9 @@ const AccountDelete = lazy(
 const AccountSetting = lazy(
   () => import("@/pages/Setting/AccountSetting/AccountSetting")
 );
-const BlockedMembers = lazy(() => import("@/pages/Setting/BlockedMembers/BlockedMembers"));
+const BlockedMembers = lazy(
+  () => import("@/pages/Setting/BlockedMembers/BlockedMembers")
+);
 const Notice = lazy(() => import("@/pages/Setting/Notice/Notice"));
 const NotificationSetting = lazy(
   () => import("@/pages/Setting/NotificationSetting/NotificationSetting")
@@ -50,6 +55,10 @@ const ProfileCenter = lazy(
   () => import("@/pages/Setting-Profile/ProfileCenter/ProfileCenter")
 );
 const Profile = lazy(() => import("@/pages/SignUp/Profile/Profile"));
+
+function PortfolioRoute() {
+  return hasDemoSession() ? <Outlet /> : <Navigate to="/" replace />;
+}
 
 /**
  * 앱 전체 라우트
@@ -60,21 +69,30 @@ export default function AppRoutes() {
       <Suspense fallback={<Spinner />}>
         <Routes>
           {/* 인증 없이 접근 가능한 진입/인증 플로우 라우트 */}
-          <Route path="/" element={<Start />} />
-          <Route element={<ProtectedRoute setup />}>
-            <Route path="/profile" element={<Profile />} />
-          </Route>
-          <Route element={<GuestRoute />}>
-            <Route path="/login" element={<Login />} />
-          </Route>
-          <Route path="/oauth2/callback" element={<OAuthCallback />} />
           <Route
-            path="/account-delete-complete"
-            element={<AccountDeleteComplete />}
+            path="/"
+            element={isPortfolio ? <DemoOnboarding /> : <Start />}
           />
+          {!isPortfolio && (
+            <>
+              <Route element={<ProtectedRoute setup />}>
+                <Route path="/profile" element={<Profile />} />
+              </Route>
+              <Route element={<GuestRoute />}>
+                <Route path="/login" element={<Login />} />
+              </Route>
+              <Route path="/oauth2/callback" element={<OAuthCallback />} />
+              <Route
+                path="/account-delete-complete"
+                element={<AccountDeleteComplete />}
+              />
+            </>
+          )}
 
           {/* 로그인 상태가 필요한 화면 */}
-          <Route element={<ProtectedRoute />}>
+          <Route
+            element={isPortfolio ? <PortfolioRoute /> : <ProtectedRoute />}
+          >
             <Route path="/home/:date?" element={<Home />} />
             <Route path="/write" element={<Write />} />
             <Route path="/fix" element={<EditQuoteTags />} />
@@ -88,8 +106,12 @@ export default function AppRoutes() {
 
             <Route path="/profile-center" element={<ProfileCenter />} />
             <Route path="/account-setting" element={<AccountSetting />} />
-            <Route path="/blocked-members" element={<BlockedMembers />} />
-            <Route path="/account-delete" element={<AccountDelete />} />
+            {!isPortfolio && (
+              <>
+                <Route path="/blocked-members" element={<BlockedMembers />} />
+                <Route path="/account-delete" element={<AccountDelete />} />
+              </>
+            )}
             <Route
               path="/notification-setting"
               element={<NotificationSetting />}

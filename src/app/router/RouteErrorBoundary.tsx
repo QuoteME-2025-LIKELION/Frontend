@@ -3,6 +3,8 @@ import { Component } from "react";
 import type { ReactNode } from "react";
 
 import ToastModal from "@/components/ToastModal/ToastModal";
+import { isPortfolio } from "@/demo/mode";
+import NotFound from "@/pages/NotFound/NotFound";
 import theme from "@/styles/theme";
 
 const ErrorScreen = styled.div`
@@ -51,6 +53,8 @@ export default class RouteErrorBoundary extends Component<
     if (!this.state.hasError) {
       return this.props.children;
     }
+
+    if (isPortfolio) return <NotFound loadError />;
 
     return (
       <ErrorScreen>

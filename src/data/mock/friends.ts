@@ -3,26 +3,26 @@ import { MOCK_PROFILE_IMAGE } from "./profile";
 export const mockMembersById = {
   2: {
     id: 2,
-    nickname: "라라진",
-    introduction: "Seize the day",
+    nickname: "윤슬",
+    introduction: "산책길에 떠오른 생각을 적어요.",
     profileImage: MOCK_PROFILE_IMAGE,
   },
   6: {
     id: 6,
-    nickname: "조니님",
-    introduction: "새 친구를 기다려요",
+    nickname: "이든",
+    introduction: "읽고 오래 남은 문장을 모아요.",
     profileImage: MOCK_PROFILE_IMAGE,
   },
   7: {
     id: 7,
-    nickname: "초대친구",
-    introduction: "검색 결과 테스트",
+    nickname: "온유",
+    introduction: "하루에 한 문장씩 남겨요.",
     profileImage: MOCK_PROFILE_IMAGE,
   },
   8: {
     id: 8,
-    nickname: "기록친구",
-    introduction: "문장을 함께 모아요",
+    nickname: "소연",
+    introduction: "잊기 아까운 대화를 적어요.",
     profileImage: MOCK_PROFILE_IMAGE,
   },
 };

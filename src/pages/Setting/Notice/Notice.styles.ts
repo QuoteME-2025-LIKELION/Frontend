@@ -104,6 +104,12 @@ export const NewsContent = styled.p`
   word-break: keep-all;
 `;
 
+export const ImportantContent = styled(NewsContent)`
+  grid-column: 1 / -1;
+  color: ${theme.colors.white};
+  margin: 0;
+`;
+
 export const MoreButton = styled.button`
   display: block;
   margin: 0.25rem auto 0;

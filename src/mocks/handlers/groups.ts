@@ -1,6 +1,11 @@
 import { http, HttpResponse } from "msw";
 
+import { portfolioInvitationRosters } from "@/data/mock/groups";
+import { isPortfolio } from "@/demo/mode";
+import { getDemoProfile } from "@/demo/storage";
+
 import {
+  MOCK_PROFILE_IMAGE,
   mockGroups,
   mockSentInvitationsByGroupId,
   getMockMember,
@@ -118,6 +123,41 @@ export const groupsHandlers = [
     });
   }),
   http.post("/api/groups/invitations/:requestId/accept", ({ params }) => {
+    if (isPortfolio) {
+      const index = mockGroupInvitations.findIndex(
+        (item) => item.requestId === Number(params.requestId)
+      );
+      const invitation = mockGroupInvitations[index];
+      const group = searchableGroups.find(
+        (item) => item.id === invitation?.groupId
+      );
+      if (!group) return new HttpResponse(null, { status: 404 });
+
+      const self = getDemoProfile();
+      if (!self || mockGroups.some((item) => item.id === group.id)) {
+        return new HttpResponse(null, { status: 400 });
+      }
+
+      const roster =
+        portfolioInvitationRosters[
+          group.id as keyof typeof portfolioInvitationRosters
+        ];
+      if (!roster) return new HttpResponse(null, { status: 404 });
+      const members = roster.map((id, slot) => ({
+        ...getMockMember(id),
+        role: slot === 0 ? "LEADER" : "MEMBER",
+      }));
+      members.push({
+        ...self,
+        id: 1,
+        profileImage: MOCK_PROFILE_IMAGE,
+        role: "MEMBER",
+      });
+      mockGroups.push({ ...group, memberCount: members.length, members });
+      mockGroupInvitations.splice(index, 1);
+      return new HttpResponse(null, { status: 200 });
+    }
+
     const invitation = mockGroupInvitations.find(
       (item) => item.requestId === Number(params.requestId)
     );
@@ -135,7 +175,14 @@ export const groupsHandlers = [
     }
     return new HttpResponse(null, { status: 200 });
   }),
-  http.post("/api/groups/invitations/:requestId/reject", () => {
+  http.post("/api/groups/invitations/:requestId/reject", ({ params }) => {
+    if (isPortfolio) {
+      const index = mockGroupInvitations.findIndex(
+        (item) => item.requestId === Number(params.requestId)
+      );
+      if (index < 0) return new HttpResponse(null, { status: 404 });
+      mockGroupInvitations.splice(index, 1);
+    }
     return new HttpResponse(null, { status: 200 });
   }),
   http.post("/api/groups/:groupId/join-request", ({ params }) => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { isPortfolio } from "@/demo/mode";
 import { useAppVersionQuery } from "@/hooks/queries/useAppVersionQuery";
 import useModalDialog from "@/hooks/ui/useModalDialog";
 import theme from "@/styles/theme";
@@ -174,19 +175,23 @@ export default function HomeSideMenu({
             </S.ToggleBtn>
           </S.ToggleBtnBox>
           <S.ToggleInfoBox>
-            <S.TermsButton type="button" onClick={handleOpenTerms}>
-              이용약관 및 개인정보 처리
-            </S.TermsButton>
-            <S.ToggleInfoRow>
-              <S.ToggleInfoText>문의</S.ToggleInfoText>
-              <S.CopyMailText
-                type="button"
-                aria-label={`문의 이메일 ${CONTACT_EMAIL} 복사`}
-                onClick={handleCopyMail}
-              >
-                {CONTACT_EMAIL}
-              </S.CopyMailText>
-            </S.ToggleInfoRow>
+            {(!isPortfolio || TERMS_PRIVACY_URL) && (
+              <S.TermsButton type="button" onClick={handleOpenTerms}>
+                이용약관 및 개인정보 처리
+              </S.TermsButton>
+            )}
+            {!isPortfolio && (
+              <S.ToggleInfoRow>
+                <S.ToggleInfoText>문의</S.ToggleInfoText>
+                <S.CopyMailText
+                  type="button"
+                  aria-label={`문의 이메일 ${CONTACT_EMAIL} 복사`}
+                  onClick={handleCopyMail}
+                >
+                  {CONTACT_EMAIL}
+                </S.CopyMailText>
+              </S.ToggleInfoRow>
+            )}
             <S.ToggleInfoText aria-live="polite">
               {isVersionError
                 ? "버전 확인 불가"

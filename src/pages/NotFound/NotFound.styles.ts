@@ -115,3 +115,12 @@ export const Footer = styled.div`
     gap: 0.5rem; /* 8px */
   }
 `;
+
+export const RecoveryLink = styled.a`
+  margin-top: 1.5rem;
+  padding: 0.75rem;
+  color: ${theme.colors.primary};
+  ${theme.fonts.batang}
+  font-size: 0.875rem;
+  text-decoration: underline;
+`;

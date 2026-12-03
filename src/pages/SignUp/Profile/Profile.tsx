@@ -4,8 +4,10 @@ import { useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button/Button";
 import DefaultProfileImage from "@/components/DefaultProfileImage/DefaultProfileImage";
+import Header from "@/components/Header/Header";
 import Input from "@/components/Input/Input";
 import PageTitle from "@/components/PageTitle/PageTitle";
+import type { DemoProfile } from "@/demo/storage";
 import { useSetupProfileMutation } from "@/hooks/queries/useProfileQueries";
 import { codePointInputProps, countCodePoints } from "@/utils/codePoint";
 import {
@@ -18,10 +20,18 @@ import * as S from "./Profile.styles";
 const CURRENT_YEAR = new Date().getFullYear();
 const MIN_BIRTH_YEAR = 1900;
 
-export default function Profile() {
+interface ProfileProps {
+  portfolio?: {
+    onBack: () => void;
+    onSave: (profile: DemoProfile) => void;
+  };
+}
+
+export default function Profile({ portfolio }: ProfileProps) {
   const navigate = useNavigate();
   const { mutateAsync: setupProfile, isPending } = useSetupProfileMutation();
   const [step, setStep] = useState(1);
+  const totalSteps = portfolio ? 3 : 4;
   const [nickname, setNickname] = useState("");
   const [birthYear, setBirthYear] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
@@ -96,6 +106,14 @@ export default function Profile() {
     setSubmitError("");
 
     try {
+      if (portfolio) {
+        portfolio.onSave({
+          nickname: nickname.trim(),
+          introduction: intro.trim(),
+          birthYear: birthYearNumber,
+        });
+        return;
+      }
       await setupProfile({
         nickname: nickname,
         introduction: intro.trim() ? intro : "",
@@ -122,7 +140,7 @@ export default function Profile() {
       return;
     }
 
-    if (step < 4) {
+    if (step < totalSteps) {
       setStep(step + 1);
     } else {
       handleSignUp();
@@ -131,12 +149,25 @@ export default function Profile() {
 
   return (
     <>
-      <PageTitle title="회원가입" heading />
+      <PageTitle title={portfolio ? "프로필 설정" : "회원가입"} heading={!portfolio} />
       <S.Container>
+        {portfolio && (
+          <Header
+            title="프로필 설정"
+            showBackBtn
+            showXBtn={false}
+            backgroundColor="secondary"
+            onClickBackBtn={() => {
+              setSubmitError("");
+              if (step > 1) setStep(step - 1);
+              else portfolio.onBack();
+            }}
+          />
+        )}
         <S.InputBox>
           {step === 1 && (
             <>
-              <S.StepText id="profile-step">1/4</S.StepText>
+              <S.StepText id="profile-step">1/{totalSteps}</S.StepText>
 
               <S.TextBox>
                 <S.FieldLabel htmlFor="profile-nickname">
@@ -180,7 +211,7 @@ export default function Profile() {
 
           {step === 2 && (
             <>
-              <S.StepText id="profile-step">2/4</S.StepText>
+              <S.StepText id="profile-step">2/{totalSteps}</S.StepText>
 
               <S.TextBox>
                 <S.FieldLabel htmlFor="profile-intro">
@@ -217,7 +248,7 @@ export default function Profile() {
 
           {step === 3 && (
             <>
-              <S.StepText id="profile-step">3/4</S.StepText>
+              <S.StepText id="profile-step">3/{totalSteps}</S.StepText>
 
               <S.TextBox>
                 <S.FieldLabel htmlFor="profile-birth-year">
@@ -333,7 +364,7 @@ export default function Profile() {
         )}
         <S.BtnBox>
           <Button
-            title={step === 4 ? "쿼트미 시작하기" : "다음으로"}
+            title={step === totalSteps ? "쿼트미 시작하기" : "다음으로"}
             onClick={handleNext}
             disabled={isNextDisabled || isPending}
             aria-busy={isPending}

@@ -6,6 +6,8 @@ import {
   mockLikedArchives,
   mockBookmarkedArchives,
 } from "@/data/mock/archives";
+import { isPortfolio } from "@/demo/mode";
+import { getDemoQuoteViews, getDemoSampleQuoteViews } from "@/demo/quoteViews";
 
 import { mockArchiveBookmarkIds } from "../state";
 
@@ -16,6 +18,7 @@ export const archivesHandlers = [
   http.get("/api/archives", ({ request }) => {
     const url = new URL(request.url);
     const date = url.searchParams.get("date");
+    if (isPortfolio) return HttpResponse.json(getDemoQuoteViews(date));
     const archives = mockArchives;
     return HttpResponse.json(
       date
@@ -24,10 +27,20 @@ export const archivesHandlers = [
     );
   }),
   http.get("/api/archives/me", () => {
-    return HttpResponse.json(mockOwnArchives);
+    return HttpResponse.json(
+      isPortfolio ? getDemoQuoteViews() : mockOwnArchives
+    );
   }),
   http.get("/api/archives/likes", () => {
-    return HttpResponse.json(mockLikedArchives);
+    return HttpResponse.json(
+      isPortfolio
+        ? getDemoSampleQuoteViews(new Date())
+            .filter((quote) =>
+              mockLikedArchives.some((liked) => liked.quoteId === quote.id)
+            )
+            .map((quote) => ({ ...quote, isLiked: true }))
+        : mockLikedArchives
+    );
   }),
   http.get("/api/archives/bookmarks", ({ request }) => {
     const month = new URL(request.url).searchParams.get("month");
@@ -37,12 +50,23 @@ export const archivesHandlers = [
         { status: 400 }
       );
     }
-    const bookmarks = mockBookmarkedArchives;
+    if (isPortfolio) {
+      const bookmarks = [
+        ...getDemoQuoteViews(),
+        ...getDemoSampleQuoteViews(new Date()),
+      ];
+      return HttpResponse.json(
+        bookmarks.filter(
+          (quote) =>
+            quote.isBookmarked && (!month || quote.createDate.startsWith(month))
+        )
+      );
+    }
     return HttpResponse.json(
-      bookmarks.filter(
+      mockBookmarkedArchives.filter(
         (quote) =>
           mockArchiveBookmarkIds.has(quote.id) &&
-          (!month || quote.createDate.slice(0, 7) === month)
+          (!month || quote.createDate.startsWith(month))
       )
     );
   }),

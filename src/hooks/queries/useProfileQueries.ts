@@ -8,6 +8,7 @@ import {
   type UpdateSettingsProfileRequest,
   type UpdateAccountRequest,
 } from "@/api/profileApi";
+import { isPortfolio } from "@/demo/mode";
 import { saveSignupProfile } from "@/hooks/queries/saveSignupProfile";
 import useAuthStore from "@/stores/useAuthStore";
 import { getSessionCheckDelay } from "@/utils/auth/accessTokenExpiry";
@@ -37,7 +38,7 @@ export function useMyProfileQuery(verifySession = false) {
       }
       return res.data;
     },
-    enabled: !isLoading && isAuthenticated,
+    enabled: isPortfolio || (!isLoading && isAuthenticated),
     retry: verifySession ? false : 1,
     refetchOnMount: verifySession ? "always" : true,
     refetchOnWindowFocus: verifySession ? "always" : false,
@@ -136,6 +137,10 @@ export function useUpdateAccountMutation() {
       );
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: profileQueryKeys.my() });
+      if (isPortfolio) {
+        queryClient.invalidateQueries({ queryKey: ["quotes"] });
+        queryClient.invalidateQueries({ queryKey: ["archives"] });
+      }
     },
   });
 }

@@ -12,6 +12,7 @@ export interface UnwrittenMember {
   memberId: number;
   nickname: string;
   profileImage?: string | null;
+  introduction?: string;
 }
 
 export interface GetQuotesResponse {

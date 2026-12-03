@@ -108,6 +108,7 @@ export function useAcceptFriendRequestMutation() {
   return useMutation({
     mutationFn: (requestId: number) => friendApi.acceptFriendRequest(requestId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: friendQueryKeys.list() });
       queryClient.invalidateQueries({ queryKey: friendQueryKeys.requests() });
     },
@@ -123,6 +124,7 @@ export function useRejectFriendRequestMutation() {
   return useMutation({
     mutationFn: (requestId: number) => friendApi.rejectFriendRequest(requestId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: friendQueryKeys.requests() });
     },
   });

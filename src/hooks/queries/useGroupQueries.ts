@@ -106,6 +106,7 @@ export function useAcceptGroupInvitationMutation() {
   return useMutation({
     mutationFn: (requestId: number) => groupApi.acceptInvitation(requestId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: groupQueryKeys.myGroups() });
       queryClient.invalidateQueries({ queryKey: groupQueryKeys.invitations() });
     },
@@ -121,6 +122,7 @@ export function useRejectGroupInvitationMutation() {
   return useMutation({
     mutationFn: (requestId: number) => groupApi.rejectInvitation(requestId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: groupQueryKeys.invitations() });
     },
   });

@@ -8,6 +8,7 @@ import {
   type OAuthMode,
   type SignUpRequest,
 } from "@/api/authApi";
+import { isPortfolio } from "@/demo/mode";
 import useAuthStore from "@/stores/useAuthStore";
 import { resolveOAuthCallback } from "@/utils/auth/oauthCallback";
 
@@ -66,10 +67,13 @@ export function useSignUpMutation() {
  * 로그아웃 요청 후 전체 React Query 캐시 제거
  */
 export function useLogoutMutation() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: () => authApi.logout(),
     onSuccess: () => {
-      useAuthStore.getState().logout();
+      if (isPortfolio) queryClient.clear();
+      else useAuthStore.getState().logout();
     },
   });
 }

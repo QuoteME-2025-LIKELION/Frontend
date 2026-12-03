@@ -1,5 +1,8 @@
 import { http, HttpResponse } from "msw";
 
+import { isPortfolio } from "@/demo/mode";
+import { signOutDemo } from "@/demo/storage";
+
 export const authHandlers = [
   // ==========================================
   // 1. 인증 (Auth)
@@ -18,7 +21,7 @@ export const authHandlers = [
     return HttpResponse.json({
       resultCode: "200-1",
       data: {
-        item: { id: 1, email: body.email, nickname: "손지수" },
+        item: { id: 1, email: body.email, nickname: "해원" },
         accessToken: "mock-access-token-12345",
       },
     });
@@ -50,6 +53,7 @@ export const authHandlers = [
     });
   }),
   http.post("/api/auth/logout", () => {
+    if (isPortfolio) signOutDemo();
     return new HttpResponse(null, { status: 200 });
   }),
   http.post("/api/auth/refresh", () => {

@@ -112,6 +112,7 @@ export function useCreateQuoteMutation() {
     mutationFn: (payload: CreateQuoteRequest) => quoteApi.createQuote(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: quoteQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["archives"] });
       queryClient.invalidateQueries({ queryKey: quoteQueryKeys.aiUsage() });
     },
   });

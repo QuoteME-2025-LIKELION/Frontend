@@ -10,6 +10,7 @@ import Input from "@/components/Input/Input";
 import PageTitle from "@/components/PageTitle/PageTitle";
 import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
+import { isPortfolio } from "@/demo/mode";
 import {
   useSettingsProfileQuery,
   useUpdateSettingsProfileMutation,
@@ -207,50 +208,56 @@ export default function ProfileCenter() {
         {profile && (
           <>
             <S.ProfileWrapper>
-              <S.ImgPreview
-                type="button"
-                disabled={!isEditing || updateSettingsProfile.isPending}
-                onClick={handleClickUpload}
-                aria-label={isEditing ? "프로필 이미지 변경" : "프로필 이미지"}
-                style={{
-                  backgroundImage: currentPreview
-                    ? `url(${currentPreview})`
-                    : "none",
-                }}
-              >
-                {!currentPreview && <DefaultProfileImage />}
-              </S.ImgPreview>
-              <input
-                disabled={updateSettingsProfile.isPending}
-                type="file"
-                aria-label="프로필 이미지 파일 선택"
-                accept={PROFILE_IMAGE_ACCEPT}
-                ref={fileRef}
-                onChange={handleChangeFile}
-                style={{ display: "none" }}
-              />
-              <S.ImgInput
-                type="button"
-                onClick={handleClickUpload}
-                disabled={updateSettingsProfile.isPending}
-                $hidden={!isEditing}
-                aria-hidden={!isEditing}
-                tabIndex={isEditing ? 0 : -1}
-              >
-                이미지 바꾸기
-              </S.ImgInput>
-              {isEditing && currentPreview && (
-                <S.ImgInput
-                  type="button"
-                  disabled={updateSettingsProfile.isPending}
-                  onClick={() => {
-                    setSelectedFile(null);
-                    setPreview(undefined);
-                    setRemoveImage(Boolean(profile.imageUrl));
-                  }}
-                >
-                  이미지 제거
-                </S.ImgInput>
+              {isPortfolio ? (
+                <DefaultProfileImage />
+              ) : (
+                <>
+                  <S.ImgPreview
+                    type="button"
+                    disabled={!isEditing || updateSettingsProfile.isPending}
+                    onClick={handleClickUpload}
+                    aria-label={isEditing ? "프로필 이미지 변경" : "프로필 이미지"}
+                    style={{
+                      backgroundImage: currentPreview
+                        ? `url(${currentPreview})`
+                        : "none",
+                    }}
+                  >
+                    {!currentPreview && <DefaultProfileImage />}
+                  </S.ImgPreview>
+                  <input
+                    disabled={updateSettingsProfile.isPending}
+                    type="file"
+                    aria-label="프로필 이미지 파일 선택"
+                    accept={PROFILE_IMAGE_ACCEPT}
+                    ref={fileRef}
+                    onChange={handleChangeFile}
+                    style={{ display: "none" }}
+                  />
+                  <S.ImgInput
+                    type="button"
+                    onClick={handleClickUpload}
+                    disabled={updateSettingsProfile.isPending}
+                    $hidden={!isEditing}
+                    aria-hidden={!isEditing}
+                    tabIndex={isEditing ? 0 : -1}
+                  >
+                    이미지 바꾸기
+                  </S.ImgInput>
+                  {isEditing && currentPreview && (
+                    <S.ImgInput
+                      type="button"
+                      disabled={updateSettingsProfile.isPending}
+                      onClick={() => {
+                        setSelectedFile(null);
+                        setPreview(undefined);
+                        setRemoveImage(Boolean(profile.imageUrl));
+                      }}
+                    >
+                      이미지 제거
+                    </S.ImgInput>
+                  )}
+                </>
               )}
             </S.ProfileWrapper>
             <S.InputBox>

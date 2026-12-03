@@ -11,8 +11,8 @@ export const mockQuoteTagRequestsByQuoteId: Record<
   }>
 > = {
   1: [
-    { requestId: 101, requesterId: 2, requesterName: "라라진" },
-    { requestId: 102, requesterId: 8, requesterName: "기록친구" },
+    { requestId: 101, requesterId: 2, requesterName: "윤슬" },
+    { requestId: 102, requesterId: 8, requesterName: "소연" },
   ],
 };
 
@@ -30,8 +30,8 @@ export const mockAiUsage = {
 };
 
 export const mockMyQuoteTags: QuoteTag[] = [
-  { memberId: 91, nickname: "뮤랄라", profileImage: MOCK_PROFILE_IMAGE },
-  { memberId: 92, nickname: "스페이스", profileImage: MOCK_PROFILE_IMAGE },
+  { memberId: 91, nickname: "다은", profileImage: MOCK_PROFILE_IMAGE },
+  { memberId: 92, nickname: "도하", profileImage: MOCK_PROFILE_IMAGE },
 ];
 
 export const mockMyQuoteIsBookmarked = false;
@@ -40,11 +40,13 @@ export const mockFeedQuotes = [
   {
     id: 2,
     quoteId: 2,
-    authorNickname: "라라진",
-    authorIntroduction: "Seize the day",
-    content: "방귀 퀸 놈이 성낸다",
-    taggedNicknames: ["말랑이", "몰랑이", "규빈이"],
-    taggedMembers: ["말랑이", "몰랑이", "규빈이"],
+    authorNickname: "윤슬",
+    authorMemberId: 2,
+    demoMinutesAgo: 52,
+    authorIntroduction: "산책길에 떠오른 생각을 적어요.",
+    content: "하루를 다 채우지 않아도 하루는 충분하다",
+    taggedNicknames: ["서하", "여울", "지안"],
+    taggedMembers: ["서하", "여울", "지안"],
     isLiked: false,
     isBookmarked: false,
     isFriendQuote: true,
@@ -54,8 +56,10 @@ export const mockFeedQuotes = [
   {
     id: 3,
     quoteId: 3,
-    authorNickname: "조니님",
-    authorIntroduction: "새 친구를 기다려요",
+    authorNickname: "이든",
+    authorMemberId: 6,
+    demoMinutesAgo: 11,
+    authorIntroduction: "읽고 오래 남은 문장을 모아요.",
     authorProfileImage: MOCK_PROFILE_IMAGE,
     content: "내일의 나는 오늘의 기록에서 시작된다",
     taggedNicknames: [],
@@ -69,12 +73,14 @@ export const mockFeedQuotes = [
   {
     id: 4,
     quoteId: 4,
-    authorNickname: "말랑이",
-    authorIntroduction: "천천히 단단하게",
+    authorNickname: "서하",
+    authorMemberId: 3,
+    demoMinutesAgo: 34,
+    authorIntroduction: "동네에서 만난 풍경을 적어요.",
     authorProfileImage: MOCK_PROFILE_IMAGE,
     content: "느린 걸음도 방향이 있으면 충분하다",
-    taggedNicknames: ["라라진"],
-    taggedMembers: ["라라진"],
+    taggedNicknames: ["윤슬"],
+    taggedMembers: ["윤슬"],
     isLiked: false,
     isBookmarked: true,
     isFriendQuote: true,
@@ -84,8 +90,10 @@ export const mockFeedQuotes = [
   {
     id: 5,
     quoteId: 5,
-    authorNickname: "몰랑이",
-    authorIntroduction: "좋은 문장을 모아요",
+    authorNickname: "여울",
+    authorMemberId: 4,
+    demoMinutesAgo: 23,
+    authorIntroduction: "주말에는 책을 읽고 기록해요.",
     authorProfileImage: MOCK_PROFILE_IMAGE,
     content: "잘 쉬는 마음이 오래 걷는다",
     taggedNicknames: [],

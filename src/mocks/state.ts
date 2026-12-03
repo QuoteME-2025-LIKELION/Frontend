@@ -15,9 +15,13 @@ import {
   mockSentJoinRequests as mockSentJoinRequestsSeed,
   mockGroupJoinRequestsByGroupId as mockGroupJoinRequestsByGroupIdSeed,
   mockGroupInvitations as mockGroupInvitationsSeed,
+  portfolioGroupInvitations,
   nextSentJoinRequestId as nextSentJoinRequestIdSeed,
 } from "@/data/mock/groups";
-import { mockNotices as mockNoticesSeed } from "@/data/mock/notices";
+import {
+  mockNotices as mockNoticesSeed,
+  portfolioNotices,
+} from "@/data/mock/notices";
 import {
   mockNotificationSettings as mockNotificationSettingsSeed,
   mockNotifications as mockNotificationsSeed,
@@ -35,12 +39,15 @@ import {
   mockMyQuoteTags as mockMyQuoteTagsSeed,
   mockMyQuoteIsBookmarked as mockMyQuoteIsBookmarkedSeed,
 } from "@/data/mock/quotes";
+import { isPortfolio } from "@/demo/mode";
 import type { QuoteTag } from "@/types/feed.type";
 import type { MockNotification } from "@/types/mock.type";
 
 export const MOCK_PROFILE_IMAGE = structuredClone(MOCK_PROFILE_IMAGESeed);
 
-export const mockNotices = structuredClone(mockNoticesSeed);
+export const mockNotices = structuredClone(
+  isPortfolio ? portfolioNotices : mockNoticesSeed
+);
 
 export const mockGroups = structuredClone(mockGroupsSeed);
 
@@ -74,7 +81,7 @@ export const createFriendRequest = (
     senderProfileImage: member.profileImage,
     senderIntroduction: member.introduction,
     receiverId: 1,
-    receiverNickname: "손지수",
+    receiverNickname: "해원",
     receiverProfileImage: MOCK_PROFILE_IMAGE,
   };
 };
@@ -137,24 +144,30 @@ export function getMockFeedQuotes(groupIdParam: string | null) {
           ?.members.map((member) => member.nickname) ?? []);
   return mockFeedQuotes
     .filter((quote) => groupMemberNicknames.includes(quote.authorNickname))
-    .map((quote) => ({
-      ...quote,
-      tags: quote.taggedNicknames.map((nickname, index) => ({
-        memberId:
-          Object.values(mockMembersById).find(
-            (member) => member.nickname === nickname
-          )?.id ?? 100 + index,
-        nickname,
-        profileImage: MOCK_PROFILE_IMAGE,
-      })),
-      myTagStatus:
-        mockMyTagRequestStatusByQuoteId[quote.id] === "PENDING"
-          ? "REQUESTED"
-          : "NONE",
-    }));
+    .map(getMockQuoteView);
 }
 
-export const mockGroupInvitations = structuredClone(mockGroupInvitationsSeed);
+export function getMockQuoteView(quote: (typeof mockFeedQuotes)[number]) {
+  return {
+    ...quote,
+    tags: quote.taggedNicknames.map((nickname, index) => ({
+      memberId:
+        Object.values(mockMembersById).find(
+          (member) => member.nickname === nickname
+        )?.id ?? 100 + index,
+      nickname,
+      profileImage: MOCK_PROFILE_IMAGE,
+    })),
+    myTagStatus:
+      mockMyTagRequestStatusByQuoteId[quote.id] === "PENDING"
+        ? "REQUESTED"
+        : "NONE",
+  };
+}
+
+export const mockGroupInvitations = structuredClone(
+  isPortfolio ? portfolioGroupInvitations : mockGroupInvitationsSeed
+);
 
 export const mockState = {
   mockAccountInfo: structuredClone(
@@ -164,7 +177,11 @@ export const mockState = {
   mockNotifications: structuredClone(
     mockNotificationsSeed
   ) as MockNotification[],
-  mockFriendRequests: mockFriendRequestIds.map(createFriendRequest),
+  mockFriendRequests: mockFriendRequestIds
+    .map(createFriendRequest)
+    .filter(
+      (request) => !isPortfolio || !mockFriendIds.includes(request.senderId)
+    ),
   nextFriendRequestId: structuredClone(nextFriendRequestIdSeed),
   mockMyQuoteTags: structuredClone(mockMyQuoteTagsSeed) as QuoteTag[],
   mockMyQuoteIsBookmarked: structuredClone(mockMyQuoteIsBookmarkedSeed),

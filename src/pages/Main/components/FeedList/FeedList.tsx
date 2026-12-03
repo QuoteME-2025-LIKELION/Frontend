@@ -109,6 +109,7 @@ export default function FeedList({
           id: member.memberId,
           memberId: member.memberId,
           authorNickname: member.nickname,
+          authorIntroduction: member.introduction,
           authorProfileImage: member.profileImage ?? undefined,
           content: "",
           taggedNicknames: [],
