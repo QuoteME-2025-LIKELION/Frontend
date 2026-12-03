@@ -4,10 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "vite --mode portfolio",
+    "build": "tsc -b && vite build --mode portfolio",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:original": "vite --mode development"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -48,5 +49,11 @@
     "workerDirectory": [
       "public"
     ]
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "fsevents@2.3.3": true,
+    "msw@2.15.0": true,
+    "unrs-resolver@1.11.1": true
   }
 }

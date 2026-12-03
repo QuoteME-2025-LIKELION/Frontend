@@ -1,5 +1,8 @@
-import Button from "@/components/Button/Button";
+import { useId } from "react";
+
 import Input from "@/components/Input/Input";
+import { codePointInputProps, countCodePoints } from "@/utils/codePoint";
+
 import * as S from "../CreateGroup.styles";
 
 interface CreateGroupStepFieldsProps {
@@ -7,6 +10,9 @@ interface CreateGroupStepFieldsProps {
   groupName: string;
   motto: string;
   isSubmitted: boolean;
+  isCheckingGroupName: boolean;
+  groupNameError: string;
+  onCheckGroupName: () => void;
   onChangeGroupName: (value: string) => void;
   onChangeMotto: (value: string) => void;
   onMoveStep: (step: number) => void;
@@ -20,10 +26,20 @@ export default function CreateGroupStepFields({
   groupName,
   motto,
   isSubmitted,
+  isCheckingGroupName,
+  groupNameError,
+  onCheckGroupName,
   onChangeGroupName,
   onChangeMotto,
   onMoveStep,
 }: CreateGroupStepFieldsProps) {
+  const fieldId = useId();
+  const titleId = `${fieldId}-title`;
+  const helpId = `${fieldId}-help`;
+  const metaId = `${fieldId}-meta`;
+  const isGroupNameInvalid =
+    Boolean(groupNameError) || (isSubmitted && groupName.trim().length === 0);
+
   if (step === 3) {
     return null;
   }
@@ -33,55 +49,82 @@ export default function CreateGroupStepFields({
       <S.InputContainer>
         {step === 1 && (
           <>
-            <S.MTitle>
-              그룹의 이름을 <br />
-              설정해 주세요
-            </S.MTitle>
-            <S.STitle>그룹 이름은 한 번 정하면 바꿀 수 없어요</S.STitle>
+            <S.StepTitleContainer>
+              <S.MTitle id={titleId}>
+                그룹 이름을 <br />
+                설정해 주세요.
+              </S.MTitle>
+              <S.STitle id={helpId}>
+                그룹 이름은 한 번 정하면 바꿀 수 없어요.
+              </S.STitle>
+            </S.StepTitleContainer>
             <S.InputBox>
               <Input
-                placeholder="그룹명 설정"
+                aria-labelledby={titleId}
+                aria-describedby={`${helpId} ${metaId}`}
+                aria-invalid={isGroupNameInvalid}
+                placeholder="그룹 이름을 입력해 주세요"
                 required={true}
+                disabled={isCheckingGroupName}
                 value={groupName}
-                onChange={(e) => onChangeGroupName(e.target.value)}
-                maxLength={10}
+                {...codePointInputProps(onChangeGroupName, 10)}
               />
-              {isSubmitted && groupName.trim().length === 0 ? (
-                <S.ErrorMsg>그룹명을 입력해주세요.</S.ErrorMsg>
+              {isGroupNameInvalid ? (
+                <S.ErrorMsg id={metaId} role="alert">
+                  {groupNameError || "그룹명을 입력해주세요."}
+                </S.ErrorMsg>
               ) : (
-                <div>10자 이내</div>
+                <div id={metaId}>{countCodePoints(groupName)}자/10자</div>
               )}
             </S.InputBox>
-            <Button
-              title="다음으로"
-              onClick={() => onMoveStep(2)}
-              disabled={groupName.trim().length === 0}
-            />
           </>
         )}
         {step === 2 && (
           <>
-            <S.MTitle>
-              그룹의 메시지를 <br />
-              설정해 주세요
-            </S.MTitle>
-            <S.STitle>그룹 메시지는 누구나 언제든 수정할 수 있어요</S.STitle>
+            <S.StepTitleContainer>
+              <S.MTitle id={titleId}>
+                그룹 메시지를 <br />
+                설정해 주세요.
+              </S.MTitle>
+              <S.STitle id={helpId}>
+                그룹 메시지는 누구나 언제든 수정할 수 있어요.
+              </S.STitle>
+            </S.StepTitleContainer>
             <S.InputBox>
               <Input
-                placeholder="메시지 설정"
+                aria-labelledby={titleId}
+                aria-describedby={`${helpId} ${metaId}`}
+                placeholder="그룹 메시지를 자유롭게 적어주세요"
                 value={motto}
-                onChange={(e) => onChangeMotto(e.target.value)}
-                maxLength={20}
+                {...codePointInputProps(onChangeMotto, 20)}
               />
-              <div>20자 이내</div>
+              <div id={metaId}>{countCodePoints(motto)}자/20자</div>
             </S.InputBox>
-            <S.BtnBox>
-              <Button title="뒤로가기" onClick={() => onMoveStep(1)} />
-              <Button title="건너뛰기" onClick={() => onMoveStep(3)} />
-            </S.BtnBox>
           </>
         )}
       </S.InputContainer>
+      {step === 1 && (
+        <S.BottomActionBar>
+          <S.ActionButton
+            type="button"
+            disabled={groupName.trim().length === 0 || isCheckingGroupName}
+            aria-busy={isCheckingGroupName}
+            onClick={onCheckGroupName}
+          >
+            {isCheckingGroupName ? "확인 중" : "다음으로"}
+          </S.ActionButton>
+        </S.BottomActionBar>
+      )}
+      {step === 2 && (
+        <S.BottomActionBar>
+          <S.ActionButton type="button" onClick={() => onMoveStep(1)}>
+            뒤로가기
+          </S.ActionButton>
+          <S.ActionButton type="button" onClick={() => onMoveStep(3)}>
+            {motto.trim().length === 0 ? "건너뛰기" : "다음으로"}
+          </S.ActionButton>
+        </S.BottomActionBar>
+      )}
     </S.NavyBox>
   );
 }

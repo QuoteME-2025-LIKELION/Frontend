@@ -1,44 +1,32 @@
+import type { ComponentPropsWithRef } from "react";
+
 import * as S from "./Button.styles";
 
-interface ButtonProps {
+interface ButtonProps extends Omit<ComponentPropsWithRef<"button">, "title"> {
   title: string;
-  onClick: () => void;
-  disabled?: boolean;
   font?: "batang" | "pretendard";
-  children?: React.ReactNode;
   bgColor?: string;
   fontcolor?: string;
   border?: string;
   disableActive?: boolean;
 }
 
-/**
- * 버튼 컴포넌트
- * @param props
- * @param props.title 버튼에 표시될 텍스트
- * @param props.onClick 버튼 클릭 시 호출되는 함수
- * @param props.disabled 버튼 비활성화 여부
- * @example
- * <Button
- *  title="입력 완료"
- *  onClick={() => console.log("클릭됨")}
- * />
- */
+// 기본 동작 버튼은 폼을 제출하지 않으며 제출이 필요할 때만 type을 지정한다.
 export default function Button({
   title,
   children,
-  onClick,
-  disabled,
+  type = "button",
   font = "batang",
   bgColor,
   fontcolor,
   border,
   disableActive = false,
+  ...props
 }: ButtonProps) {
   return (
     <S.Button
-      onClick={onClick}
-      disabled={disabled}
+      {...props}
+      type={type}
       $font={font}
       $bgColor={bgColor}
       $fontColor={fontcolor}

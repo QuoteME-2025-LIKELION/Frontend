@@ -1,6 +1,7 @@
-import styled from "@emotion/styled";
-import theme from "@/styles/theme";
 import { keyframes } from "@emotion/react";
+import styled from "@emotion/styled";
+
+import theme from "@/styles/theme";
 
 const fadeIn = keyframes`
   from {
@@ -54,7 +55,7 @@ export const Modal = styled.div`
 `;
 
 export const Message = styled.div`
-  color: #000;
+  color: ${theme.colors.black};
   text-align: center;
   ${theme.fonts.batang}
   font-size: 15px;

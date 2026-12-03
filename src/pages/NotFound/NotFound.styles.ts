@@ -1,5 +1,6 @@
-import theme from "@/styles/theme";
 import styled from "@emotion/styled";
+
+import theme from "@/styles/theme";
 
 export const Container = styled.div`
   display: flex;
@@ -7,7 +8,7 @@ export const Container = styled.div`
   align-items: center;
   width: 100%;
   max-width: 393px;
-  background-color: #fff;
+  background-color: ${theme.colors.white};
   height: 100%;
   padding: 0 0.9375rem; /* 0 15px */
   margin-top: 54%;
@@ -35,10 +36,10 @@ export const SorryBox = styled.div`
   top: 1.5rem; /* 20px */
   left: 1rem;
   gap: 0.625rem; /* 10px */
-  background-color: #fff;
+  background-color: ${theme.colors.white};
   padding-right: 0.6125rem; /* 10px */
 
-  ${theme.fonts.chonburi}
+  ${theme.fonts.bombaram}
   color: ${theme.colors.primary};
   text-align: center;
   font-weight: 400;
@@ -72,7 +73,7 @@ export const Main = styled.div`
 `;
 
 export const TextBox = styled.div`
-  background-color: #fff;
+  background-color: ${theme.colors.white};
   padding: 0.5625rem 0; /* 9px 0 */
   border-top: 1px solid ${theme.colors.primary};
   border-bottom: 1px solid ${theme.colors.primary};
@@ -113,4 +114,13 @@ export const Footer = styled.div`
     align-items: center;
     gap: 0.5rem; /* 8px */
   }
+`;
+
+export const RecoveryLink = styled.a`
+  margin-top: 1.5rem;
+  padding: 0.75rem;
+  color: ${theme.colors.primary};
+  ${theme.fonts.batang}
+  font-size: 0.875rem;
+  text-decoration: underline;
 `;

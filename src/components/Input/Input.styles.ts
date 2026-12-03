@@ -1,11 +1,11 @@
-import theme from "@/styles/theme";
 import styled from "@emotion/styled";
+
+import theme from "@/styles/theme";
 
 interface InputStyleProps {
   $hideSpin?: boolean;
 }
 
-/* 가로 길이는 padding으로 맞추기. 일단 100%로 뒀음. */
 export const Input = styled.input<InputStyleProps>`
   width: 100%;
   height: 3.25rem; /* 52px */
@@ -14,9 +14,10 @@ export const Input = styled.input<InputStyleProps>`
   display: flex;
   align-items: center;
   outline: none;
+  border-radius: var(--spacing-radius-xs, 2px);
 
   ${theme.fonts.pretendard}
-  color: #000;
+  color: ${theme.colors.black};
   font-size: 0.875rem; /* 14px */
   font-weight: 500;
   letter-spacing: -0.28px;
@@ -24,13 +25,20 @@ export const Input = styled.input<InputStyleProps>`
   &::placeholder {
     color: ${theme.colors.territory};
   }
-  &:focus {
-    border-radius: var(--spacing-radius-xs, 2px);
-    border: 0.5px solid var(--stroke-brand, ${theme.colors.primary});
-    background: var(--bg-white, #fafafa);
+  &&:focus {
+    outline: 1px solid var(--input-focus-color, ${theme.colors.primary});
+    outline-offset: -1px;
+    box-shadow: none;
+    background: var(--bg-white, ${theme.colors["grey-00"]});
   }
 
-  /*Spin 감추려고 코드 추가하였습니다!*/
+  @media (forced-colors: active) {
+    &&:focus {
+      outline-color: Highlight;
+    }
+  }
+
+  /* Spin 감추려고 코드 추가 */
   ${({ $hideSpin }) =>
     $hideSpin &&
     `

@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+
+import useModalDialog from "@/hooks/ui/useModalDialog";
+
 import * as S from "./ConfirmModal.styles";
 
 interface ConfirmModalProps {
@@ -9,29 +13,19 @@ interface ConfirmModalProps {
   nickname2?: string;
   question2?: string;
   showOverlay?: boolean;
+  cancelText?: string;
+  confirmText?: string;
+  confirmColor?: "primary" | "danger";
+  confirmDisabled?: boolean;
+  busy?: boolean;
+  keepOpenOnConfirm?: boolean;
+  variant?: "default" | "card";
+  description?: string;
+  descriptionLines?: string[];
+  lines?: string[];
 }
 
-/**
- * 취소, 확인 버튼이 있는 모달 컴포넌트
- * 실제 페이지에 사용할 땐 isVisible 등의 상태로 조건부 렌더링
- * @param props
- * @param props.question - 모달에 표시될 질문 텍스트
- * @param props.onClose - 모달 외부 및 취소 버튼 클릭 시 호출되는 모달 닫기 함수 (setIsVisible(false) 등)
- * @param props.onConfirm - 확인 버튼 클릭 시 호출되는 함수
- * @param props.nickname - 텍스트 중 앞쪽에 표시될 닉네임 or 그룹명 (선택 사항)
- * @param props.nickname2 - 텍스트 중 뒤쪽에 표시될 닉네임 or 그룹명 (선택 사항)
- * @param props.question2 - nickname2가 있을 때 그 뒤에 표시될 질문 텍스트 (선택 사항)
- * @param props.showOverlay - 오버레이 표시 여부 (기본값: true)
- * @example
- * <ConfirmModal
- *   nickname="듀듀"
- *   question="님을"
- *   nickname2="무니니"
- *   question2="에 초대할까요?"
- *   onClose={() => {}}
- *   onConfirm={() => {}}
- * />
- */
+// 확인·취소를 처리하며 저장 중에는 호출자가 열린 상태를 유지할 수 있다.
 export default function ConfirmModal({
   question,
   onClose,
@@ -40,42 +34,141 @@ export default function ConfirmModal({
   nickname2,
   question2,
   showOverlay = true,
+  cancelText = "취소",
+  confirmText = "확인",
+  confirmColor = "primary",
+  confirmDisabled = false,
+  busy = false,
+  keepOpenOnConfirm = false,
+  variant = "card",
+  description,
+  descriptionLines,
+  lines,
 }: ConfirmModalProps) {
-  // 모달 영역을 클릭해도 onClose가 호출되지 않도록 이벤트 버블링을 막음
-  const stopPropagation = (e: React.MouseEvent) => {
-    e.stopPropagation();
-  };
-
+  const titleId = useId();
+  const descriptionId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useModalDialog(true, {
+    initialFocusRef: cancelRef,
+    restoreFocusFallback: true,
+  });
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const closingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isClosing, setIsClosing] = useState(false);
+  const hasDescription = Boolean(description || descriptionLines?.length);
 
-  const handleClose = () => {
-    setIsClosing(true);
-    setTimeout(() => {
-      onClose();
-    }, 300); // 애니메이션 시간(0.3초)과 동일하게 설정
-  };
+  useEffect(
+    () => () => {
+      if (closingTimer.current !== null) {
+        clearTimeout(closingTimer.current);
+        closingTimer.current = null;
+      }
+    },
+    []
+  );
 
-  const handleConfirm = () => {
+  // 닫기 애니메이션을 마친 뒤 한 번만 확인 또는 취소 동작을 실행한다.
+  const scheduleAction = (action: () => void) => {
+    if (isClosing || closingTimer.current !== null) return;
+
     setIsClosing(true);
-    setTimeout(() => {
-      onConfirm();
+    closingTimer.current = setTimeout(() => {
+      closingTimer.current = null;
+      action();
     }, 300);
   };
+
+  const handleClose = () => {
+    if (!busy) scheduleAction(onClose);
+  };
+  const handleConfirm = () => {
+    if (confirmDisabled || busy || isClosing || closingTimer.current !== null) {
+      return;
+    }
+    if (keepOpenOnConfirm) onConfirm();
+    else scheduleAction(onConfirm);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
+    if (event.key !== "Tab") return;
+
+    const buttons = [cancelRef.current, confirmRef.current].filter(
+      (button): button is HTMLButtonElement =>
+        button !== null && !button.disabled
+    );
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (!first || !last) return;
+
+    const focused = document.activeElement;
+    const isOutside = !dialogRef.current?.contains(focused);
+    if (event.shiftKey && (focused === first || isOutside)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (focused === last || isOutside)) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
   return (
-    <S.Overlay $showOverlay={showOverlay} onClick={handleClose}>
-      <S.Container $isClosing={isClosing} onClick={stopPropagation}>
-        <S.Question>
-          {nickname && <div>{nickname}</div>}
-          {question}&nbsp;{nickname2 && <div>{nickname2}</div>}
-          {question2 && question2}
+    <S.Overlay
+      ref={dialogRef}
+      aria-modal="true"
+      aria-busy={busy}
+      aria-labelledby={titleId}
+      aria-describedby={hasDescription ? descriptionId : undefined}
+      $showOverlay={showOverlay}
+      onCancel={(event) => {
+        event.preventDefault();
+        handleClose();
+      }}
+      onKeyDown={handleKeyDown}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (event.target === event.currentTarget) handleClose();
+      }}
+    >
+      <S.Container $isClosing={isClosing} $variant={variant}>
+        <S.Question id={titleId} $variant={variant}>
+          {lines ? (
+            lines.map((line) => <div key={line}>{line}</div>)
+          ) : (
+            <>
+              {nickname && <strong>{nickname}</strong>}
+              {question}
+              {nickname2 && <> <strong>{nickname2}</strong></>}
+              {question2}
+            </>
+          )}
         </S.Question>
-        <S.BtnBox>
-          <S.Btn type="button" onClick={handleClose}>
-            취소
+        {hasDescription && (
+          <S.Description id={descriptionId}>
+            {descriptionLines
+              ? descriptionLines.map((line) => <span key={line}>{line}</span>)
+              : description}
+          </S.Description>
+        )}
+        <S.BtnBox $variant={variant}>
+          <S.Btn
+            ref={cancelRef}
+            type="button"
+            $variant={variant}
+            aria-disabled={isClosing || busy}
+            onClick={handleClose}
+          >
+            {cancelText}
           </S.Btn>
-          <S.Div></S.Div>
-          <S.Btn type="button" onClick={handleConfirm}>
-            확인
+          <S.Div $variant={variant}></S.Div>
+          <S.Btn
+            ref={confirmRef}
+            type="button"
+            aria-disabled={isClosing || confirmDisabled || busy}
+            $variant={variant}
+            $confirmColor={confirmColor}
+            disabled={confirmDisabled}
+            onClick={handleConfirm}
+          >
+            {confirmText}
           </S.Btn>
         </S.BtnBox>
       </S.Container>

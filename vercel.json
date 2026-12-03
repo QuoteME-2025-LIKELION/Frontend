@@ -1,9 +1,22 @@
 {
+  "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/recommend.ts": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/"
+      "source": "/((?!api(?:/|$)|@|src(?:/|$)|node_modules(?:/|$)|assets(?:/|$)|favicons(?:/|$)).+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/html.*"
+        }
+      ],
+      "destination": "/index.html"
     }
   ]
 }

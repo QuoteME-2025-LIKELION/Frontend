@@ -1,53 +1,97 @@
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+
 import Button from "@/components/Button/Button";
-import * as S from "./Start.styles";
-import { useNavigate } from "react-router-dom";
-import ToastModal from "@/components/ToastModal/ToastModal";
-import { useEffect, useState } from "react";
-import useAuthStore from "@/stores/useAuthStore";
+import PageTitle from "@/components/PageTitle/PageTitle";
 import Spinner from "@/components/Spinner/Spinner";
-import { useOAuthRedirect } from "@/hooks/useAuthQueries";
+import ToastModal from "@/components/ToastModal/ToastModal";
+import { useOAuthRedirect } from "@/hooks/queries/useAuthQueries";
+import useModalDialog from "@/hooks/ui/useModalDialog";
+import useAuthStore from "@/stores/useAuthStore";
+import theme from "@/styles/theme";
+import { getOAuthFailureMessage } from "@/utils/auth/oauthCallback";
+
+import * as S from "./Start.styles";
 
 export default function Start() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const reason = searchParams.get("reason");
+  const oauthMessage = typeof location.state?.oauthMessage === "string"
+    ? location.state.oauthMessage : reason ? getOAuthFailureMessage(reason) : "";
   const redirectToOAuthProvider = useOAuthRedirect();
-  const [showErrorToast, setShowErrorToast] = useState(false);
+  const [showErrorToast, setShowErrorToast] = useState(true);
 
   const { isAuthenticated, isLoading } = useAuthStore();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isSheetClosing, setIsSheetClosing] = useState(false);
+  const isSheetVisible = isSheetOpen || isSheetClosing;
+
+  const dialogRef = useModalDialog(
+    isSheetVisible && !isLoading && !isAuthenticated
+  );
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) clearTimeout(closeTimer.current);
+    },
+    []
+  );
 
   const closeSheet = () => {
-    setIsSheetOpen(false);
+    if (closeTimer.current !== null) return;
+    setIsSheetClosing(true);
+    closeTimer.current = setTimeout(() => {
+      closeTimer.current = null;
+      setIsSheetOpen(false);
+      setIsSheetClosing(false);
+    }, 180);
+  };
+
+  const openSheet = () => {
+    if (closeTimer.current !== null) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setIsSheetClosing(false);
+    setIsSheetOpen(true);
   };
   useEffect(() => {
     // 인증 상태 로딩이 끝나고, 로그인된 상태라면 /home으로 이동
-    if (!isLoading && isAuthenticated) {
+    if (!isLoading && isAuthenticated && !(showErrorToast && oauthMessage)) {
       navigate("/home", { replace: true });
     }
-  }, [isLoading, isAuthenticated, navigate]);
+  }, [isLoading, isAuthenticated, navigate, showErrorToast, oauthMessage]);
 
-  //구글 카카오 로그인 보류
-  //이거 어케 할건지
   const handleSignup = (provider: string) => {
-    redirectToOAuthProvider(provider);
+    redirectToOAuthProvider(provider, "signup");
   };
 
   const handleLogin = (provider: string) => {
-    redirectToOAuthProvider(provider);
-    alert("로그인 준비중입니다.");
+    redirectToOAuthProvider(provider, "login");
   };
 
   // 로딩 중이거나 리디렉션 될 사용자에게는 페이지 내용을 보여주지 않음
-  if (isLoading || isAuthenticated) {
+  if (isLoading || (isAuthenticated && !(showErrorToast && oauthMessage))) {
     return <Spinner />;
   }
 
   return (
     <S.Container>
-      {showErrorToast && (
+      <PageTitle title="시작" heading />
+      {showErrorToast && oauthMessage && (
         <ToastModal
           isVisible={showErrorToast}
-          onClose={() => setShowErrorToast(false)}
-          text="회원가입에 실패했습니다."
+          onClose={() => {
+            setShowErrorToast(false);
+            if (reason) {
+              const nextParams = new URLSearchParams(searchParams);
+              nextParams.delete("reason");
+              setSearchParams(nextParams, { replace: true });
+            }
+          }}
+          text={oauthMessage}
         />
       )}
       <S.TextBox>
@@ -56,11 +100,15 @@ export default function Start() {
       </S.TextBox>
       <S.BtnBox>
         <Button
-          title="Google계정으로 회원가입"
+          title="구글로 회원가입"
           font="pretendard"
           onClick={() => handleSignup("google")}
+          bgColor="#F2F2F2"
+          border={`1px solid ${theme.colors["grey-200"]}`}
           children={
             <svg
+              aria-hidden="true"
+              focusable="false"
               xmlns="http://www.w3.org/2000/svg"
               width="20"
               height="20"
@@ -75,7 +123,7 @@ export default function Start() {
                 width="20"
                 height="20"
               >
-                <path d="M20 0H0V20H20V0Z" fill="white" />
+                <path d="M20 0H0V20H20V0Z" fill={theme.colors.white} />
               </mask>
               <g mask="url(#mask0_1227_14514)">
                 <path
@@ -103,8 +151,11 @@ export default function Start() {
           font="pretendard"
           onClick={() => handleSignup("kakao")}
           bgColor="#FEE500"
+          border="none"
           children={
             <svg
+              aria-hidden="true"
+              focusable="false"
               xmlns="http://www.w3.org/2000/svg"
               width="20"
               height="20"
@@ -116,12 +167,12 @@ export default function Start() {
                   fillRule="evenodd"
                   clipRule="evenodd"
                   d="M10 0.666748C4.47686 0.666748 0 4.12559 0 8.39151C0 11.0446 1.73156 13.3834 4.36836 14.7745L3.25892 18.8273C3.1609 19.1854 3.57046 19.4708 3.88496 19.2633L8.74816 16.0536C9.15856 16.0932 9.57564 16.1164 10 16.1164C15.5227 16.1164 19.9999 12.6576 19.9999 8.39151C19.9999 4.12559 15.5227 0.666748 10 0.666748Z"
-                  fill="black"
+                  fill={theme.colors.black}
                 />
               </g>
               <defs>
                 <clipPath id="clip0_1227_14550">
-                  <rect width="19.9999" height="20" fill="white" />
+                  <rect width="19.9999" height="20" fill={theme.colors.white} />
                 </clipPath>
               </defs>
             </svg>
@@ -131,26 +182,43 @@ export default function Start() {
           <S.Text>기존 회원이신가요?</S.Text>
           <Button
             title="로그인"
+            aria-haspopup="dialog"
+            aria-expanded={isSheetVisible}
             font="pretendard"
-            onClick={() => setIsSheetOpen(true)}
+            onClick={openSheet}
             bgColor="transparent"
             border="none"
-            fontcolor="#ffff"
+            fontcolor={theme.colors.white}
             disableActive
           />
         </S.LogButton>
         {/* 로그인 버튼 */}
       </S.BtnBox>
-      {isSheetOpen && (
-        <>
-          <S.Overlay onClick={closeSheet} />
-          <S.Loginbox>
+      {isSheetVisible && (
+        <S.LoginDialog
+          ref={dialogRef}
+          aria-label="로그인 방법 선택"
+          aria-modal="true"
+          onCancel={(event) => {
+            event.preventDefault();
+            closeSheet();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeSheet();
+          }}
+        >
+          <S.Overlay $isClosing={isSheetClosing} onClick={closeSheet} />
+          <S.Loginbox $isClosing={isSheetClosing}>
             <Button
-              title="Google계정으로 로그인"
+              title="구글로 로그인"
               font="pretendard"
               onClick={() => handleLogin("google")}
+              bgColor="#F2F2F2"
+              border={`1px solid ${theme.colors["grey-200"]}`}
               children={
                 <svg
+                  aria-hidden="true"
+                  focusable="false"
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
                   height="20"
@@ -165,7 +233,7 @@ export default function Start() {
                     width="20"
                     height="20"
                   >
-                    <path d="M20 0H0V20H20V0Z" fill="white" />
+                    <path d="M20 0H0V20H20V0Z" fill={theme.colors.white} />
                   </mask>
                   <g mask="url(#mask0_1227_14514)">
                     <path
@@ -193,8 +261,11 @@ export default function Start() {
               font="pretendard"
               onClick={() => handleLogin("kakao")}
               bgColor="#FEE500"
+              border="none"
               children={
                 <svg
+                  aria-hidden="true"
+                  focusable="false"
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
                   height="20"
@@ -206,19 +277,23 @@ export default function Start() {
                       fillRule="evenodd"
                       clipRule="evenodd"
                       d="M10 0.666748C4.47686 0.666748 0 4.12559 0 8.39151C0 11.0446 1.73156 13.3834 4.36836 14.7745L3.25892 18.8273C3.1609 19.1854 3.57046 19.4708 3.88496 19.2633L8.74816 16.0536C9.15856 16.0932 9.57564 16.1164 10 16.1164C15.5227 16.1164 19.9999 12.6576 19.9999 8.39151C19.9999 4.12559 15.5227 0.666748 10 0.666748Z"
-                      fill="black"
+                      fill={theme.colors.black}
                     />
                   </g>
                   <defs>
                     <clipPath id="clip0_1227_14550">
-                      <rect width="19.9999" height="20" fill="white" />
+                      <rect
+                        width="19.9999"
+                        height="20"
+                        fill={theme.colors.white}
+                      />
                     </clipPath>
                   </defs>
                 </svg>
               }
             ></Button>
           </S.Loginbox>
-        </>
+        </S.LoginDialog>
       )}
     </S.Container>
   );

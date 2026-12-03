@@ -1,25 +1,37 @@
+import axios from "axios";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import { friendApi } from "@/api/friendApi";
+import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import Header from "@/components/Header/Header";
-import * as S from "./CreateGroup.styles";
-import { useNavigate } from "react-router-dom";
-import Button from "@/components/Button/Button";
-import { useCallback, useMemo, useState } from "react";
 import PageTitle from "@/components/PageTitle/PageTitle";
-import useDebounce from "@/hooks/useDebounce";
-import type { Friend } from "@/types/friend.type";
-import { useFriendsQuery } from "@/hooks/useFriendQueries";
+import ToastModal from "@/components/ToastModal/ToastModal";
+import { useFriendsQuery } from "@/hooks/queries/useFriendQueries";
 import {
   useCreateGroupMutation,
   useInviteGroupMemberMutation,
-} from "@/hooks/useGroupQueries";
+} from "@/hooks/queries/useGroupQueries";
+import useDebounce from "@/hooks/ui/useDebounce";
+import type { Friend } from "@/types/friend.type";
+import { countCodePoints } from "@/utils/codePoint";
+
 import CreateGroupInviteStep from "./components/CreateGroupInviteStep";
 import CreateGroupStepFields from "./components/CreateGroupStepFields";
 import CreateGroupToasts from "./components/CreateGroupToasts";
+import * as S from "./CreateGroup.styles";
 
 export default function CreateGroup() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const submitting = useRef(false);
+  const mounted = useRef(false);
+  const [submissionPending, setSubmissionPending] = useState(false);
   const { data: friends = [] } = useFriendsQuery();
-  const { mutateAsync: createGroup } = useCreateGroupMutation();
-  const { mutateAsync: inviteGroupMember } = useInviteGroupMemberMutation();
+  const { mutateAsync: createGroup, isPending: isCreatingGroup } =
+    useCreateGroupMutation();
+  const { mutateAsync: inviteGroupMember, isPending: isInvitingMember } =
+    useInviteGroupMemberMutation();
 
   const [groupName, setGroupName] = useState("");
   const [motto, setMotto] = useState("");
@@ -27,14 +39,16 @@ export default function CreateGroup() {
   const [keyword, setKeyword] = useState("");
   const debouncedKeyword = useDebounce(keyword, 500);
 
-  const [selectedFriends, setSelectedFriends] = useState<number[]>([]);
-  const [showToast, setShowToast] = useState(false);
+  const [inviteTarget, setInviteTarget] = useState<Friend | null>(null);
+  const [pendingInvites, setPendingInvites] = useState<Friend[]>([]);
+  const [showInviteToast, setShowInviteToast] = useState(false);
+  const [showCreateConfirm, setShowCreateConfirm] = useState(false);
+  const [createdGroupId, setCreatedGroupId] = useState<number | null>(null);
 
   const [isSubmitted, setIsSubmitted] = useState(false); // 그룹 생성 시도 여부 상태
 
   const [showErrorToast, setShowErrorToast] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [errorMessage3, setErrorMessage3] = useState("");
 
   const friendList = useMemo(
     () =>
@@ -44,133 +58,268 @@ export default function CreateGroup() {
     [friends]
   );
 
-  // 친구 선택/해제 핸들러
-  const handleSelectFriend = useCallback(
-    (id: number) => {
-      setSelectedFriends((prev) => {
-        if (prev.includes(id)) {
-          // 이미 선택된 경우 선택 해제
-          return prev.filter((friendId) => friendId !== id);
-        } else {
-          // 새로 선택하는 경우 4명 미만일 때만 추가 (생각해보니까 만드는 사람도 멤버 수 포함,,)
-          if (prev.length < 4) {
-            return [...prev, id];
-          }
-          return prev;
-        }
-      });
-    },
-    [selectedFriends]
-  );
+  const handleInviteFriend = useCallback((friend: Friend) => {
+    setInviteTarget(friend);
+  }, []);
 
-  // 선택된 친구 객체 목록 (검색해도 항상 상단에 고정)
-  const selectedFriendObjects = friendList.filter(
-    (friend) => friend && selectedFriends.includes(friend.id)
-  );
+  const handleConfirmInvite = useCallback(() => {
+    if (!inviteTarget) {
+      return;
+    }
+
+    if (pendingInvites.some((friend) => friend.id === inviteTarget.id)) {
+      setInviteTarget(null);
+      return;
+    }
+
+    if (pendingInvites.length >= 4) {
+      setErrorMessage("친구는 최대 4명까지 초대할 수 있어요.");
+      setShowErrorToast(true);
+      setInviteTarget(null);
+      return;
+    }
+
+    setPendingInvites((prev) => [...prev, inviteTarget]);
+    setInviteTarget(null);
+    setShowInviteToast(true);
+  }, [inviteTarget, pendingInvites]);
+
+  const handleCancelPendingInvite = useCallback((friendId: number) => {
+    setPendingInvites((prev) => prev.filter((friend) => friend.id !== friendId));
+  }, []);
 
   // 선택되지 않은 친구 목록 중 검색 키워드로 필터링
+  const pendingInviteIds = useMemo(
+    () => new Set(pendingInvites.map((friend) => friend.id)),
+    [pendingInvites]
+  );
   const filteredUnselectedFriends = friendList.filter(
     (friend) =>
       friend &&
-      !selectedFriends.includes(friend.id) &&
+      !pendingInviteIds.has(friend.id) &&
       friend.nickname.includes(debouncedKeyword)
   );
 
-  // 위 목록을 합쳐서 최종적으로 표시할 친구 목록 생성
-  const displayedFriends = [
-    ...selectedFriendObjects,
-    ...filteredUnselectedFriends,
-  ];
+  const displayedFriends = filteredUnselectedFriends;
+  const isSubmittingGroup =
+    submissionPending || isCreatingGroup || isInvitingMember;
 
-  // 그룹 생성 로직
-  const handleCreateGroup = useCallback(async () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const validateCreateGroup = useCallback(() => {
     setIsSubmitted(true); // 그룹 생성 버튼 클릭을 기록
 
     if (groupName.trim().length === 0) {
       setErrorMessage("그룹명을 입력해주세요.");
       setShowErrorToast(true);
-      return; // 그룹명이 없으면 여기서 중단
+      return false;
     }
 
-    if (groupName.length > 10) {
-      setErrorMessage("그룹명은 10자 이내로");
-      setErrorMessage3("입력해 주세요.");
+    if (countCodePoints(groupName) > 10) {
+      setErrorMessage("그룹명은 최대 10자예요.");
       setShowErrorToast(true);
+      return false;
+    }
+
+    if (countCodePoints(motto) > 20) {
+      setErrorMessage("메시지는 최대 20자예요.");
+      setShowErrorToast(true);
+      return false;
+    }
+
+    if (pendingInvites.length > 4) {
+      setErrorMessage("친구는 최대 4명까지 초대할 수 있어요.");
+      setShowErrorToast(true);
+      return false;
+    }
+
+    return true;
+  }, [groupName, motto, pendingInvites.length]);
+
+  const handleRequestCreateGroup = useCallback(() => {
+    if (isSubmittingGroup) {
       return;
     }
 
-    if (motto.length > 20) {
-      setErrorMessage("메시지는 20자 이내로");
-      setErrorMessage3("입력해 주세요.");
-      setShowErrorToast(true);
+    if (!validateCreateGroup()) {
       return;
     }
 
-    if (selectedFriends.length > 4) {
-      setErrorMessage("친구는 최대 4명까지");
-      setErrorMessage3("초대할 수 있습니다.");
-      setShowErrorToast(true);
+    setShowCreateConfirm(true);
+  }, [isSubmittingGroup, validateCreateGroup]);
+
+  // 그룹 생성 로직
+  const handleCreateGroup = useCallback(async () => {
+    if (submitting.current) {
       return;
     }
+
+    submitting.current = true;
+    setSubmissionPending(true);
 
     try {
-      // 그룹 생성 API 호출하고 생성된 그룹 ID를 받음
-      const createGroupRes = await createGroup({
-        name: groupName,
-        motto: motto,
-      });
-      const newGroupId = createGroupRes.data.id;
+      const newGroupId =
+        createdGroupId ??
+        (
+          await createGroup({
+            name: groupName,
+            motto: motto,
+          })
+        ).data.id;
 
       if (!newGroupId) {
         throw new Error("그룹 ID를 받아오지 못했습니다.");
       }
 
-      // 선택된 친구가 있으면 초대 API 호출
-      if (selectedFriends.length > 0) {
-        // 모든 초대를 병렬로 처리
-        await Promise.all(
-          selectedFriends.map((friendId) =>
-            inviteGroupMember({ groupId: newGroupId, friendId })
+      setCreatedGroupId(newGroupId);
+
+      if (pendingInvites.length > 0) {
+        const invitationResults = await Promise.allSettled(
+          pendingInvites.map((friend) =>
+            inviteGroupMember({ groupId: newGroupId, friendId: friend.id })
           )
         );
+        const failedInvites = pendingInvites.filter(
+          (_, index) => invitationResults[index].status === "rejected"
+        );
+
+        if (failedInvites.length > 0) {
+          setPendingInvites(failedInvites);
+          setErrorMessage("일부 친구 초대에 실패했어요.");
+          setShowErrorToast(true);
+          return;
+        }
       }
 
-      // 모든 과정이 성공하면 토스트를 보여주고 페이지 이동
-      setShowToast(true);
-      setTimeout(() => {
-        // 만들어진 그룹 ID 받는다면 그 그룹 상세 페이지로 바로 이동하는 식도 고려
-        navigate("/friend-group");
-      }, 1500);
+      if (mounted.current) {
+        navigate("/friend-group", {
+          replace: true,
+          state: { toastMessage: "새로운 그룹이 만들어졌어요" },
+        });
+      }
     } catch (err) {
       console.error("그룹 생성 또는 초대 오류:", err);
-      setErrorMessage("그룹 생성 또는 친구 초대에");
-      setErrorMessage3("실패했습니다.");
+      const isDuplicateGroupName =
+        createdGroupId === null &&
+        axios.isAxiosError<{ resultCode?: string; message?: string }>(err) &&
+        err.response?.status === 409 &&
+        (err.response.data?.resultCode === "409-1" ||
+          (err.response.data?.resultCode === "409" &&
+            typeof err.response.data.message === "string" &&
+            err.response.data.message.startsWith("409-1 - ")));
+      setErrorMessage(
+        isDuplicateGroupName
+          ? "이미 사용 중인 그룹 이름입니다."
+          : "그룹을 만들지 못했어요."
+      );
       setShowErrorToast(true);
+    } finally {
+      submitting.current = false;
+      if (mounted.current) {
+        setSubmissionPending(false);
+        setShowCreateConfirm(false);
+      }
     }
   }, [
     createGroup,
+    createdGroupId,
     groupName,
     inviteGroupMember,
     motto,
     navigate,
-    selectedFriends,
+    pendingInvites,
   ]);
 
   const [step, setStep] = useState(1);
+  const [isCheckingGroupName, setIsCheckingGroupName] = useState(false);
+  const [groupNameError, setGroupNameError] = useState("");
+  const groupNameCheckLock = useRef(false);
+
+  const handleCheckGroupName = async () => {
+    if (groupNameCheckLock.current) return;
+    const name = groupName.trim();
+    if (!name || countCodePoints(name) > 10) return;
+
+    groupNameCheckLock.current = true;
+    setIsCheckingGroupName(true);
+    setGroupNameError("");
+    try {
+      const { data } = await friendApi.searchFriendsAndGroups(name);
+      const isDuplicate = data.groups.some(
+        (group) => group.name?.trim().toLowerCase() === name.toLowerCase()
+      );
+      if (isDuplicate) {
+        setGroupNameError("이미 사용 중인 그룹 이름입니다.");
+        return;
+      }
+      setGroupName(name);
+      setStep(2);
+    } catch {
+      setGroupNameError("그룹 이름을 확인하지 못했어요.");
+    } finally {
+      groupNameCheckLock.current = false;
+      setIsCheckingGroupName(false);
+    }
+  };
 
   return (
     <>
       <PageTitle title="그룹 만들기" />
       <S.Container>
+        {inviteTarget && (
+          <ConfirmModal
+            question=""
+            lines={[
+              `${inviteTarget.nickname}님을 그룹에`,
+              "초대하시겠어요?",
+            ]}
+            onClose={() => setInviteTarget(null)}
+            onConfirm={handleConfirmInvite}
+            showOverlay={true}
+            cancelText="돌아가기"
+            confirmText="초대하기"
+            confirmColor="primary"
+            variant="card"
+          />
+        )}
+        {showCreateConfirm && (
+          <ConfirmModal
+            question=""
+            lines={["이대로 그룹을 만들까요?"]}
+            descriptionLines={[
+              `그룹 이름: ${groupName.trim()}`,
+              ...(motto.trim() ? [`메시지: ${motto.trim()}`] : []),
+            ]}
+            onClose={() => setShowCreateConfirm(false)}
+            onConfirm={handleCreateGroup}
+            showOverlay={true}
+            cancelText="돌아가기"
+            confirmText={isSubmittingGroup ? "처리 중…" : "만들기"}
+            confirmColor="primary"
+            busy={isSubmittingGroup}
+            keepOpenOnConfirm
+            variant="card"
+          />
+        )}
+        {showInviteToast && (
+          <ToastModal
+            text="초대할 멤버에 추가했습니다."
+            isVisible={showInviteToast}
+            onClose={() => setShowInviteToast(false)}
+            showOverlay={false}
+            variant="snackbar"
+          />
+        )}
         <CreateGroupToasts
-          showSuccessToast={showToast}
           showErrorToast={showErrorToast}
           errorMessage={errorMessage}
-          errorMessage3={errorMessage3}
-          onCloseSuccessToast={() => setShowToast(false)}
           onCloseErrorToast={() => {
             setShowErrorToast(false);
-            setErrorMessage3("");
           }}
         />
         <Header
@@ -178,7 +327,11 @@ export default function CreateGroup() {
           showXBtn={true}
           title="그룹 만들기"
           backgroundColor="secondary"
-          onClickXBtn={() => navigate("/friend-group")}
+          onClickXBtn={() => {
+            if (submitting.current) return;
+            if (state?.backToPrevious === true) navigate(-1);
+            else navigate("/friend-group", { replace: true });
+          }}
         />
         <S.Content>
           <CreateGroupStepFields
@@ -186,7 +339,13 @@ export default function CreateGroup() {
             groupName={groupName}
             motto={motto}
             isSubmitted={isSubmitted}
-            onChangeGroupName={setGroupName}
+            isCheckingGroupName={isCheckingGroupName}
+            groupNameError={groupNameError}
+            onCheckGroupName={() => void handleCheckGroupName()}
+            onChangeGroupName={(value) => {
+              setGroupName(value);
+              setGroupNameError("");
+            }}
             onChangeMotto={setMotto}
             onMoveStep={setStep}
           />
@@ -195,20 +354,18 @@ export default function CreateGroup() {
             keyword={keyword}
             friendList={friendList}
             displayedFriends={displayedFriends}
-            selectedFriends={selectedFriends}
+            pendingInvites={pendingInvites}
             onChangeKeyword={setKeyword}
             onClearKeyword={() => setKeyword("")}
-            onSelectFriend={handleSelectFriend}
-            onMoveToFriendGroup={() => navigate("/friend-group")}
-            onCreateGroup={handleCreateGroup}
+            onInviteFriend={handleInviteFriend}
+            onCancelPendingInvite={handleCancelPendingInvite}
+            onMoveStep={setStep}
+            onMoveToFriendGroup={() =>
+              navigate("/friend-group/add", { state: { backToPrevious: true } })
+            }
+            onCreateGroup={handleRequestCreateGroup}
           />
         </S.Content>
-
-        {displayedFriends.length > 0 && (
-          <S.BtnBox>
-            <Button title="그룹 만들기" onClick={handleCreateGroup} />
-          </S.BtnBox>
-        )}
       </S.Container>
     </>
   );

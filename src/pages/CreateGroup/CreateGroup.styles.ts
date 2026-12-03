@@ -1,5 +1,6 @@
-import theme from "@/styles/theme";
 import styled from "@emotion/styled";
+
+import theme from "@/styles/theme";
 
 export const Container = styled.div`
   display: flex;
@@ -9,32 +10,41 @@ export const Container = styled.div`
   max-width: 393px;
   height: 100vh;
   position: relative;
+  background-color: ${theme.colors.secondary};
+  overflow: hidden;
 `;
 
 export const Content = styled.div`
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 1.625rem; /* 26px */
-  background-color: #fff;
-  flex: 1; /* 남은 공간을 모두 차지하도록 변경 */
-  overflow: hidden; /* 내부 스크롤 관리를 위해 추가 */
+  background-color: ${theme.colors.secondary};
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 `;
 
 export const NavyBox = styled.div`
   width: 100%;
   height: 100%;
   background-color: ${theme.colors.secondary};
-  padding: 2.625rem 2.5rem 1.25rem; /* 42px 40px 20px */
+  padding: 2.75rem 1.5rem 3.25rem; /* 44px 24px 52px */
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 1.625rem; /* 26px */
 `;
 
 export const InputContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.75rem; /* 12px */
+  gap: 2rem; /* 32px */
+`;
+
+export const StepTitleContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem; /* 6px */
 `;
 
 export const InputBox = styled(InputContainer)`
@@ -48,7 +58,7 @@ export const InputBox = styled(InputContainer)`
     letter-spacing: -0.26px;
   }
 
-  margin-bottom: 448px;
+  margin-top: 0.25rem;
 `;
 
 export const ErrorMsg = styled.div`
@@ -60,11 +70,11 @@ export const Main = styled.div`
   background-color: ${theme.colors.secondary};
   display: flex;
   flex-direction: column;
-  gap: 1.25rem; /* 20px */
-  padding: 0 2.5rem; /* 0 40px */
-  flex: 1; /* 남은 공간을 모두 차지하도록 변경 */
-  overflow: hidden; /* 내부 스크롤 관리를 위해 추가 */
-  padding-bottom: 3.75rem; /* 60px */
+  gap: 1.875rem; /* 30px */
+  padding: 2.75rem 1.5rem 3.25rem; /* 44px 24px 52px */
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 `;
 
 export const TitleContainer = styled.div`
@@ -72,7 +82,7 @@ export const TitleContainer = styled.div`
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.3125rem; /* 5px */
+  gap: 0.375rem; /* 6px */
 `;
 
 export const TitleLine = styled.div`
@@ -85,7 +95,7 @@ export const Title = styled.div`
   ${theme.fonts.batang}
   font-size: 1rem; /* 16px */
   text-align: center;
-  color: #000;
+  color: ${theme.colors.black};
   font-weight: 700;
   letter-spacing: -0.32px;
 `;
@@ -102,14 +112,13 @@ export const Desc = styled(InviteCount)`
   font-size: 0.8125rem; /* 13px */
   font-weight: 400;
   letter-spacing: -0.26px;
-  margin-top: 32px;
 `;
 
 export const FriendListContainer = styled.div`
   flex: 1;
   overflow-y: auto;
-  margin: 0 -2.5rem; /* Main의 padding을 무시하고 채우기 */
-  padding: 0 2.5rem; /* 0 40px */
+  margin: 0 -1.5rem;
+  padding: 0 1.5rem;
   -ms-overflow-style: none;
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -120,6 +129,24 @@ export const FriendListContainer = styled.div`
 export const FriendList = styled.div`
   display: flex;
   flex-direction: column;
+`;
+
+export const PendingList = styled(FriendList)`
+  margin-top: 2.25rem; /* 36px */
+  gap: 0.9375rem; /* 15px */
+`;
+
+export const PendingTitle = styled.div`
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+
+  ${theme.fonts.batang}
+  color: ${theme.colors.black};
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.32px;
 `;
 
 export const EmptyFriendContainer = styled.div`
@@ -146,7 +173,7 @@ export const EmptyFriendList = styled.div`
   }
 
   button {
-    color: #000;
+    color: ${theme.colors.black};
     text-decoration-line: underline;
     font-weight: 500;
     text-underline-position: from-font;
@@ -172,15 +199,49 @@ export const BtnBox = styled.div`
   gap: 0.625rem; /* 10px */
 
   &:disabled {
-    border-top: 0.5px solid var(--stroke-subtle, #c3c5c9);
-    border-bottom: 0.5px solid var(--stroke-subtle, #c3c5c9);
-    color: var(--fg-disabled, #c3c5c9);
+    border-top: 0.5px solid var(--stroke-subtle, ${theme.colors["grey-200"]});
+    border-bottom: 0.5px solid var(--stroke-subtle, ${theme.colors["grey-200"]});
+    color: var(--fg-disabled, ${theme.colors["grey-200"]});
+  }
+`;
+
+export const BottomActionBar = styled.div`
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0.625rem; /* 10px */
+`;
+
+export const ActionButton = styled.button`
+  width: 100%;
+  min-height: 2.875rem; /* 46px */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-top: 0.5px solid ${theme.colors.primary};
+  border-bottom: 0.5px solid ${theme.colors.primary};
+
+  ${theme.fonts.pretendard}
+  color: ${theme.colors["grey-950"]};
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.32px;
+
+  &:disabled {
+    border-top-color: ${theme.colors["grey-100"]};
+    border-bottom-color: ${theme.colors["grey-100"]};
+    color: ${theme.colors["grey-200"]};
+    cursor: not-allowed;
+  }
+
+  &:active:not(:disabled) {
+    background-color: rgba(20, 56, 88, 0.08);
   }
 `;
 
 export const MTitle = styled.div`
-  color: ${theme.colors["fg-primary"]};
-  margin-top: 30px;
+  color: ${theme.colors["grey-950"]};
+  margin-top: 0;
   ${theme.fonts.batang}
   font-size: var(--font-size-t5, 20px);
   font-style: normal;
@@ -189,7 +250,7 @@ export const MTitle = styled.div`
 `;
 
 export const STitle = styled.div`
-  color: ${theme.colors["fg-subtle"]};
+  color: ${theme.colors["grey-400"]};
 
   ${theme.fonts.pretendard}
   font-size: var(--font-size-t2, 14px);

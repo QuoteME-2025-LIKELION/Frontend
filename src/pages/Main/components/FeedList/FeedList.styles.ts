@@ -1,49 +1,114 @@
-import theme from "@/styles/theme";
 import styled from "@emotion/styled";
+import { Link } from "react-router-dom";
 
-export const FeedList = styled.div`
+import theme from "@/styles/theme";
+
+export const FilterBox = styled.div`
+  position: relative;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 10px 17.5px;
-  max-width: 393px;
-  background-color: ${theme.colors.secondary};
-  height: 100%;
+  z-index: 2;
+`;
 
-  /* 명언 이미지 저장을 감안해 각 Feed에 padding 추가 */
-  & > div {
-    width: 100%;
-    padding: 10px 17.5px;
+export const FilterButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  ${theme.fonts.pretendard}
+  color: ${theme.colors.black};
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 140%;
+  cursor: pointer;
+
+  img {
+    width: 1rem;
+    height: 1rem;
+  }
+`;
+
+export const FilterMenu = styled.div`
+  position: absolute;
+  top: 1.75rem;
+  left: 0;
+  width: 8.25rem;
+  max-height: 16.5rem;
+  border-radius: 4px;
+  background-color: ${theme.colors.white};
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+`;
+
+export const FilterOption = styled.button<{ $active: boolean }>`
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid ${theme.colors["grey-100"]};
+  ${theme.fonts.pretendard}
+  color: ${({ $active }) =>
+    $active ? theme.colors.black : theme.colors.territory};
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: 0;
   }
 `;
 
 export const NoFeedText = styled.div`
   width: 100%;
-  height: 100%;
-  padding: 16px 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 1rem;
+  padding: 0 0 0.75rem;
+  text-align: center;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
   ${theme.fonts.batang}
-  color: ${theme.colors.territory};
-  letter-spacing: -0.28px;
+  color: ${theme.colors["grey-400"]};
+  font-weight: 700;
+  letter-spacing: -0.36px;
 `;
 
 export const NoFeedbox = styled.div`
-  margin-top: 50%;
+  margin-top: 11rem;
 `;
 
 export const NoFeedSubText = styled.div`
   width: 100%;
-  color: var(--fg-subtle, #9599a1);
+  color: var(--fg-subtle, ${theme.colors["grey-400"]});
   text-align: center;
 
   /* caption/description/md */
-  font-family: Pretendard;
+  ${theme.fonts.pretendard}
   font-size: var(--font-size-t2, 14px);
   font-style: normal;
   font-weight: var(--font-weight-regular, 400);
   line-height: var(--line-height-t2, 21px); /* 150% */
   letter-spacing: -0.28px;
+`;
+
+export const FilterCreateLink = styled(Link)`
+  width: 100%;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  ${theme.fonts.pretendard}
+  color: ${theme.colors.black};
+  font-size: 0.875rem;
+  font-weight: 500;
+`;
+
+export const EmptyActionLink = styled(Link)`
+  width: fit-content;
+  min-height: 2.75rem;
+  margin: 0 auto;
+  padding: 0 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  ${theme.fonts.pretendard}
+  color: ${theme.colors.primary};
+  font-size: 0.875rem;
+  font-weight: 600;
 `;

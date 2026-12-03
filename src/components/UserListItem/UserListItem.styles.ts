@@ -1,19 +1,24 @@
-import theme from "@/styles/theme";
 import styled from "@emotion/styled";
+
+import theme from "@/styles/theme";
 
 export const Container = styled.div<{
   $isSelectable: boolean;
   $isSelected: boolean;
 }>`
   width: 100%;
-  border-bottom: 1px solid ${theme.colors.secondary};
+  border-bottom: 1px solid ${theme.colors["grey-100"]};
+
+  &:last-child {
+    border-bottom: none;
+  }
   display: grid;
-  grid-template-columns: 2.8125rem 1fr 1.4375rem;
+  grid-template-columns: 2.8125rem minmax(0, 1fr) auto;
   gap: 0.6875rem; /* 11px */
   align-items: center;
-  padding: 0.625rem; /* 10px */
+  padding: 0.625rem 0; /* 10px 0 */
   background-color: ${({ $isSelected }) =>
-    $isSelected ? theme.colors.secondary : "#fff"};
+    $isSelected ? theme.colors["grey-50"] : "transparent"};
   cursor: ${({ $isSelectable }) => ($isSelectable ? "pointer" : "default")};
 
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
@@ -30,7 +35,7 @@ export const DefaultProfileImg = styled.div`
   width: 2.8125rem;
   height: 2.8125rem;
   border-radius: 50%;
-  background-color: ${theme.colors.territory};
+  background: ${theme.colors.primary} url("/favicons/favicon-96x96.png") center / cover no-repeat;
 `;
 
 export const UserBox = styled.div`
@@ -39,39 +44,49 @@ export const UserBox = styled.div`
   justify-content: center;
   gap: 0.5rem; /* 8px */
   width: 100%;
+  min-width: 0;
 
   div {
-    ${theme.fonts.dotum}
-    font-size: 0.875rem; /* 14px */
+    ${theme.fonts.pretendard}
     letter-spacing: -0.28px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 `;
 
 export const Username = styled.div`
-  font-weight: 700;
-  color: #000;
+  font-size: 0.875rem; /* 14px */
+  font-weight: 500;
+  color: ${theme.colors.black};
 `;
 
 export const Intro = styled.div`
-  font-weight: 500;
+  font-size: 0.75rem; /* 12px */
+  font-weight: 400;
   color: ${theme.colors.territory};
 `;
 
 export const BtnBox = styled.div`
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 1.4375rem;
+  justify-content: flex-end;
+  width: auto;
 
-  button {
-    width: 100%;
-    ${theme.fonts.dotum}
+  > button {
+    min-width: 1.4375rem;
+    ${theme.fonts.pretendard}
     font-size: 0.8125rem; /* 13px */
     font-weight: 500;
-    letter-spacing: -0.26px;
-    text-decoration-line: underline;
+    letter-spacing: -0.28px;
+    text-decoration-line: none;
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
-    text-underline-position: from-font;
+
+    &:disabled {
+      cursor: default;
+      text-decoration: none;
+      opacity: 0.65;
+    }
 
     &:active {
       background-color: ${theme.colors.secondary};
@@ -84,5 +99,5 @@ export const DeleteBtn = styled.button`
 `;
 
 export const AddBtn = styled.button`
-  color: #000;
+  color: ${theme.colors.territory};
 `;

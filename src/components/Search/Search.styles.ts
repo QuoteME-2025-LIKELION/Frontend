@@ -1,5 +1,6 @@
-import theme from "@/styles/theme";
 import styled from "@emotion/styled";
+
+import theme from "@/styles/theme";
 
 export const Wrapper = styled.div`
   width: 100%;
@@ -12,14 +13,29 @@ export const Wrapper = styled.div`
 
 export const Container = styled.div`
   width: 100%;
-  padding: 0.4375rem; /* 7px */
+  height: 2.75rem; /* 44px */
+  padding: 0.625rem 0.9375rem; /* 10px 15px */
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
   gap: 0.5625rem; /* 9px */
   background-color: ${theme.colors.white};
+  border-radius: var(--spacing-radius-xs, 2px);
+
+  &:focus-within {
+    outline: 1px solid ${theme.colors.primary};
+    outline-offset: -1px;
+    background: var(--bg-white, ${theme.colors["grey-00"]});
+  }
+
+  @media (forced-colors: active) {
+    &:focus-within {
+      outline-color: Highlight;
+    }
+  }
 
   button {
+    flex: 0 0 auto;
     width: 1rem; /* 16px */
     height: 1rem; /* 16px */
     display: flex;
@@ -31,12 +47,19 @@ export const Container = styled.div`
 
 export const SearchInput = styled.input`
   width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   outline: none;
 
+  /* 입력 초점은 검색창 외곽에서 표시하고, 지우기 버튼의 초점은 유지 */
+  &&:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
   ${theme.fonts.pretendard}
-  color: #000;
+  color: ${theme.colors.black};
   font-size: 0.875rem; /* 14px */
   font-weight: 500;
   letter-spacing: -0.28px;

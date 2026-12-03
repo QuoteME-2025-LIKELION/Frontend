@@ -1,24 +1,31 @@
-import DateHeader from "./components/DateHeader/DateHeader";
-import HomeBox from "./components/HomeBox/HomeBox";
-import FeedList from "./components/FeedList/FeedList";
-import * as S from "./Main.styles";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import RequestModal from "./components/Modal/RequestModal";
-import XHeader from "./components/XHeader/XHeader";
-import HomeSideMenu from "./components/HomeSideMenu/HomeSideMenu";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-import { formatDateToYYYYMMDD } from "@/utils/formatYYYYMMDD";
+import PageTitle from "@/components/PageTitle/PageTitle";
 import ToastModal from "@/components/ToastModal/ToastModal";
-import Spinner from "@/components/Spinner/Spinner";
-import { useFriendsQuery } from "@/hooks/useFriendQueries";
-import { useQuotesByDateQuery } from "@/hooks/useQuoteQueries";
-import { useImageShare } from "@/hooks/useImageShare";
-import { useMyProfileQuery } from "@/hooks/useProfileQueries";
-import useAnimatedToggle from "@/hooks/useAnimatedToggle";
+import { useArchivesByDateQuery } from "@/hooks/queries/useArchiveQueries";
+import { useMyGroupsQuery } from "@/hooks/queries/useGroupQueries";
+import { useMyProfileQuery } from "@/hooks/queries/useProfileQueries";
+import {
+  useQuotesByDateQuery,
+  useQuotesFeedQuery,
+} from "@/hooks/queries/useQuoteQueries";
+import { useImageShare } from "@/hooks/share/useImageShare";
+import useAnimatedToggle from "@/hooks/ui/useAnimatedToggle";
+import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
+import { resolveOwnQuote } from "@/utils/quote/resolveOwnQuote";
+
+import DateHeader from "./components/DateHeader/DateHeader";
+import FeedList from "./components/FeedList/FeedList";
+import HomeBox from "./components/HomeBox/HomeBox";
+import HomeSideMenu from "./components/HomeSideMenu/HomeSideMenu";
+import XHeader from "./components/XHeader/XHeader";
+import * as S from "./Main.styles";
 
 export default function Home() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
 
   const {
     active,
@@ -28,20 +35,44 @@ export default function Home() {
   } = useAnimatedToggle();
 
   const { date } = useParams();
-  const [isTagModalOpen, setIsTagModalOpen] = useState(false);
-  const [requestType, setRequestType] = useState<"tag" | "poke">("tag");
   const displayDate = date ? date : formatDateToYYYYMMDD(new Date());
-  const { data: quotesData, isLoading: isQuotesLoading } =
-    useQuotesByDateQuery(displayDate);
-  const { data: friendList = [], isLoading: isFriendsLoading } =
-    useFriendsQuery();
-  const { data: myProfile } = useMyProfileQuery();
-  const myQuote = quotesData?.myQuotes[0] || null;
-  const otherQuotes = quotesData?.otherQuotes || [];
-  const isLoading = isQuotesLoading || isFriendsLoading;
+  const {
+    data: quotesData,
+    isLoading: isQuotesLoading,
+    isError: isQuotesError,
+  } = useQuotesByDateQuery(displayDate, selectedGroupId ?? undefined);
+  const {
+    data: feedData,
+    isLoading: isFeedLoading,
+    isError: isFeedError,
+  } = useQuotesFeedQuery(displayDate, 0, selectedGroupId ?? undefined);
+  const { data: archiveQuotes = [], isLoading: isArchivesLoading } =
+    useArchivesByDateQuery(displayDate);
+  const { data: myProfile, isLoading: isProfileLoading } = useMyProfileQuery();
+  const {
+    data: groups = [],
+    isLoading: isGroupsLoading,
+    isSuccess: isGroupsReady,
+  } = useMyGroupsQuery();
+  const myQuote = resolveOwnQuote(quotesData?.myQuotes, archiveQuotes);
+  const otherQuotes = (feedData?.items ?? []).map((quote) => {
+    const detail = quotesData?.otherQuotes.find((item) => item.id === quote.id);
+    return {
+      ...quote,
+      tags: detail?.tags ?? quote.tags,
+      myTagStatus: detail?.myTagStatus ?? quote.myTagStatus,
+    };
+  });
+  const isLoading = isArchivesLoading || isGroupsLoading || isProfileLoading;
   const profileImage = myProfile?.profileImage;
   const profileNickname = myProfile?.nickname || "사용자";
   const profileIntroduction = myProfile?.introduction || "자기소개가 없습니다.";
+  const returnTo =
+    location.state?.returnTo === "/notification" ? "/notification" : "/home";
+  const closeDatedFeed = () => {
+    if (location.state?.backToPrevious === true) navigate(-1);
+    else navigate(returnTo, { replace: true });
+  };
   const {
     shareStatus,
     showShareErrorToast,
@@ -59,30 +90,17 @@ export default function Home() {
         return; // 유효하지 않으면 데이터 요청 등 아래 로직을 실행하지 않음
       }
     }
-
   }, [date, navigate]);
-
-  // 태그 요청
-  const handleTagRequest = () => {
-    setRequestType("tag");
-    setIsTagModalOpen(true);
-  };
-
-  // 콕 찌르기
-  const handlePoke = () => {
-    setRequestType("poke");
-    setIsTagModalOpen(true);
-  };
 
   return (
     <S.Container>
-      {isLoading && <Spinner />}
+      <PageTitle title="홈" heading />
 
       {/* 아카이브 기능으로 다른 날짜로 이동했을 땐 홈으로 돌아가는 버튼 있는 헤더가 뜨는 게 나을 것 같아서 수정 */}
       {date ? (
-        <XHeader />
+        <XHeader onClose={closeDatedFeed} />
       ) : (
-        <DateHeader onToggleMenu={toggleMenu} />
+        <DateHeader onToggleMenu={toggleMenu} isMenuOpen={isToggleVisible} />
       )}
 
       {isToggleVisible && (
@@ -95,44 +113,58 @@ export default function Home() {
         />
       )}
 
-      <HomeBox date={date} myQuote={myQuote} onShare={executeShare} />
-      <FeedList
-        date={date}
-        otherQuotes={otherQuotes}
-        friendList={friendList}
-        onTagRequest={handleTagRequest}
-        onPoke={handlePoke}
-        onShare={executeShare}
-        isLoading={isLoading}
-      />
-      {isTagModalOpen && (
-        <RequestModal
-          type={requestType}
-          onClose={() => setIsTagModalOpen(false)}
-          isVisible={isTagModalOpen}
+      <S.ScrollContent data-page-scroll="">
+        {((!isLoading && !isQuotesLoading) || myQuote) && (
+          <HomeBox
+            date={date}
+            myQuote={myQuote}
+            onShare={executeShare}
+            onEditTags={() =>
+              navigate("/fix", {
+                state: { date: displayDate, quoteId: myQuote?.id, fromFeed: true },
+              })
+            }
+          />
+        )}
+        <FeedList
+          date={date}
+          otherQuotes={otherQuotes}
+          unwrittenMembers={quotesData?.unwrittenMembers ?? []}
+          groups={groups}
+          isGroupsReady={isGroupsReady}
+          selectedGroupId={selectedGroupId}
+          myMemberId={myProfile?.id}
+          onSelectGroup={setSelectedGroupId}
+          onShare={executeShare}
+          isLoading={isLoading || isQuotesLoading || isFeedLoading}
+          isFeedError={isFeedError || isQuotesError}
+          emptyMessage={feedData?.emptyMessage}
         />
-      )}
-      {shareStatus !== "nothing" && (
-        <ToastModal
-          isVisible={true}
-          onClose={resetShareStatus}
-          text={
-            shareStatus === "sharing"
-              ? "명언 이미지를 저장중입니다."
-              : "명언 이미지를 저장했습니다."
-          }
-          isOnShare={shareStatus === "sharing"}
-          showOverlay={true}
-        />
-      )}
+        {shareStatus !== "nothing" && (
+          <ToastModal
+            isVisible={true}
+            onClose={resetShareStatus}
+            text={
+              shareStatus === "sharing"
+                ? "이미지 저장 중이에요."
+                : "이미지를 저장했어요."
+            }
+            isOnShare={shareStatus === "sharing"}
+            showOverlay={false}
+            variant="snackbar"
+          />
+        )}
 
-      {showShareErrorToast && (
-        <ToastModal
-          isVisible={showShareErrorToast}
-          onClose={closeShareErrorToast}
-          text="이미지 저장에 실패했습니다."
-        />
-      )}
+        {showShareErrorToast && (
+          <ToastModal
+            isVisible={showShareErrorToast}
+            onClose={closeShareErrorToast}
+            text="이미지를 저장하지 못했어요."
+            showOverlay={false}
+            variant="snackbar"
+          />
+        )}
+      </S.ScrollContent>
     </S.Container>
   );
 }

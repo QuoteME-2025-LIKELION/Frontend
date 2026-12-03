@@ -1,16 +1,15 @@
-import QuoteFeed from "@/components/QuoteFeed/QuoteFeed";
-import * as S from "./Likes.styles";
-import { useRef } from "react";
-import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
 import { useOutletContext } from "react-router-dom";
+
+import ConfirmModal from "@/components/ConfirmModal/ConfirmModal";
+import { useConfirmNavigationToDate } from "@/hooks/archive/useConfirmNavigationToDate";
+import { useLikedArchivesQuery } from "@/hooks/queries/useArchiveQueries";
+import { useQuoteImageDownload } from "@/hooks/share/useQuoteImageDownload";
 import type { ArchiveOutletContext } from "@/pages/Archive/archiveOutletContext.type";
-import { useLikedArchivesQuery } from "@/hooks/useArchiveQueries";
-import { useElementImageDownload } from "@/hooks/useElementImageDownload";
-import { useConfirmNavigationToDate } from "@/hooks/useConfirmNavigationToDate";
+import * as S from "@/pages/Archive/components/ArchiveFeedList.styles";
+import ArchiveQuoteCard from "@/pages/Archive/components/ArchiveQuoteCard";
 
 export default function Likes() {
-  const feedRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const downloadElementImage = useElementImageDownload();
+  const downloadQuoteImage = useQuoteImageDownload();
   const {
     isDateNavigationConfirmOpen,
     openDateNavigationConfirm,
@@ -22,13 +21,18 @@ export default function Likes() {
   const { onShare } = useOutletContext<ArchiveOutletContext>();
 
   const handleShare = (date: string, authorNickname: string, index: number) => {
-    const shareProcess = () =>
-      downloadElementImage(
-        feedRefs.current[index],
-        `QuoteMe-${date}-${authorNickname}.png`
-      );
-
-    onShare(shareProcess);
+    const feed = likedFeeds[index];
+    if (!feed) return;
+    onShare(() => downloadQuoteImage(
+      {
+        date,
+        content: feed.content,
+        authorName: authorNickname,
+        authorBirthYear: feed.authorBirthYear,
+        taggedNames: feed.tags?.map((tag) => tag.nickname) ?? feed.taggedMemberNames ?? feed.taggedMembers,
+      },
+      `QuoteMe-${date}-${authorNickname}.png`
+    ));
   };
 
   return (
@@ -41,26 +45,22 @@ export default function Likes() {
           showOverlay={true}
         />
       )}
-      {likedFeeds.map((data, index) => (
-        <QuoteFeed
-          ref={(el: HTMLDivElement | null) => {
-            feedRefs.current[index] = el;
-          }}
-          authorName={data.authorName}
-          year={data.authorBirthYear}
-          tag={data.taggedMemberNames}
-          content={data.content}
-          key={index}
-          isInArchive={true}
-          isLiked={true}
-          onArchiveClick={() =>
-            openDateNavigationConfirm(data.createDate.slice(0, 10))
-          }
-          onShare={() =>
-            handleShare(data.createDate.slice(0, 10), data.authorName, index)
-          }
-        />
-      ))}
+      {likedFeeds.length === 0 && (
+        <S.EmptyMessage>스크랩된 명언이 없습니다.</S.EmptyMessage>
+      )}
+      {likedFeeds.map((feed, index) => {
+        const date = (feed.createDate ?? feed.createdAt ?? "").slice(0, 10);
+        const authorName = feed.authorName ?? feed.authorNickname ?? "닉네임";
+
+        return (
+          <ArchiveQuoteCard
+            feed={feed}
+            key={feed.id ?? feed.quoteId}
+            onClick={() => openDateNavigationConfirm(date)}
+            onShare={() => handleShare(date, authorName, index)}
+          />
+        );
+      })}
     </S.Container>
   );
 }
