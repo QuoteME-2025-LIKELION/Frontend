@@ -1,6 +1,7 @@
 {
   "ignoreDeprecations": "6.0;7.0",
   "compilerOptions": {
+    "rewriteRelativeImportExtensions": true,
     "paths": {
       "@/*": ["./src/*"]
     }
