@@ -1,5 +1,6 @@
 import type { UpdateAccountRequest } from "@/api/profileApi";
 import type { CreateQuoteRequest } from "@/api/quoteApi";
+import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
 
 import { sampleProfiles } from "./sampleProfiles";
 
@@ -95,6 +96,12 @@ export function signOutDemo() {
 export function getDemoQuotes(): DemoQuote[] {
   const quotes = read<DemoQuote[]>(quotesKey, []);
   return Array.isArray(quotes) ? quotes : [];
+}
+
+export function findDemoQuoteByDate(date: string, quotes = getDemoQuotes()) {
+  return quotes.find(
+    (quote) => formatDateToYYYYMMDD(new Date(quote.createDate)) === date
+  );
 }
 
 export async function changeDemoQuotes<T>(

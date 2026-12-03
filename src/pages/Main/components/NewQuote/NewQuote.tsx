@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -6,6 +7,7 @@ import tagCheckboxUncheckedIcon from "@/assets/icons/quote-feed/tag-checkbox-unc
 import Search from "@/components/Search/Search";
 import Spinner from "@/components/Spinner/Spinner";
 import ToastModal from "@/components/ToastModal/ToastModal";
+import { isPortfolio } from "@/demo/mode";
 import { useFriendsQuery } from "@/hooks/queries/useFriendQueries";
 import { useMyProfileQuery } from "@/hooks/queries/useProfileQueries";
 import {
@@ -156,9 +158,16 @@ export default function NewQuote({
         });
         navigate("/home", { replace: true });
       }
-    } catch {
+    } catch (error) {
+      const alreadyPublished =
+        isPortfolio && mode === "create" &&
+        axios.isAxiosError(error) && error.response?.status === 409;
       setErrorMessage(
-        mode === "fix" ? "태그 저장이 완료되지 않았어요." : "글 작성에 실패했어요."
+        alreadyPublished
+          ? "오늘 이미 명언을 작성했어요."
+          : mode === "fix"
+            ? "태그 저장이 완료되지 않았어요."
+            : "글 작성에 실패했어요."
       );
       setShowErrorToast(true);
     } finally {

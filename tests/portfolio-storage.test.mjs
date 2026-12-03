@@ -21,7 +21,7 @@ test('portfolio publishes to the daily home and archive, and persists tags and b
 
   const load = createSourceLoader((source) => source.replace('import.meta.env?.VITE_PORTFOLIO', '"true"'));
   const { handlers } = await import(await load('mocks/handlers.ts'));
-  const { getDemoProfile, hasDemoSession, saveDemoProfile } = await import(await load('demo/storage.ts'));
+  const { findDemoQuoteByDate, getDemoProfile, hasDemoSession, saveDemoProfile } = await import(await load('demo/storage.ts'));
   const { formatDateToYYYYMMDD } = await import(await load('utils/date/formatYYYYMMDD.ts'));
   const server = setupServer(...handlers);
   server.listen({ onUnhandledRequest: 'error' });
@@ -49,11 +49,17 @@ test('portfolio publishes to the daily home and archive, and persists tags and b
   assert.equal(profile.nickname, '새벽연필');
   assert.equal(profile.profileImage, '/favicons/favicon-96x96.png');
 
-  const response = await request('quotes', 'POST', { content: '나의 첫 문장', taggedMemberIds: [2] });
-  assert.equal(response.status, 201);
-  const { id } = await response.json();
   const today = formatDateToYYYYMMDD(new Date());
+  assert.equal(findDemoQuoteByDate(today), undefined);
+
+  const postQuote = () => request('quotes', 'POST', { content: '나의 첫 문장', taggedMemberIds: [2] });
+  const responses = await Promise.all([postQuote(), postQuote()]);
+  assert.deepEqual(responses.map(({ status }) => status).sort(), [201, 409]);
+  const { id } = await responses.find((response) => response.status === 201).json();
+  assert.equal(findDemoQuoteByDate(today).id, id);
+  assert.equal(findDemoQuoteByDate('2000-01-01'), undefined);
   const todayFeed = await (await request(`quotes?date=${today}`)).json();
+  assert.equal(todayFeed.myQuotes.length, 1);
   assert.equal(todayFeed.myQuotes[0].id, id);
   assert.equal(todayFeed.myQuotes[0].authorNickname, '새벽연필');
   assert.equal(todayFeed.myQuotes[0].birthYear, '2000');

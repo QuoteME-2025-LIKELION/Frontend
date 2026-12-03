@@ -23,6 +23,7 @@ const styles = names.map(name => `export const ${name} = props => {
 };`).join('\n');
 const modules = {
   'react-router-dom': url('export const useNavigate=()=>()=>{};'),
+  '@/demo/mode': url('export const isPortfolio = false;'),
   '@/components/Search/Search': url('export default ()=>null;'),
   '@/components/Spinner/Spinner': url('export default ({ label }) => globalThis.__quoteFriendsReact.createElement("span", { role: "status" }, label);'),
   '@/components/ToastModal/ToastModal': url('export default props=>props.errorMessage ? globalThis.__quoteFriendsReact.createElement("div", {role:"status"}, props.errorMessage) : null;'),

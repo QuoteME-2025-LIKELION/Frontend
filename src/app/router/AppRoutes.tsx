@@ -1,15 +1,16 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import Spinner from "@/components/Spinner/Spinner";
 import { isPortfolio } from "@/demo/mode";
-import { hasDemoSession } from "@/demo/storage";
+import { findDemoQuoteByDate, hasDemoSession } from "@/demo/storage";
 import GuestRoute from "@/layouts/GuestRoute";
 import ProtectedRoute from "@/layouts/ProtectedRoute";
 import OAuthCallback from "@/OAuthCallback";
 import NotFound from "@/pages/NotFound/NotFound";
 import AccountDeleteComplete from "@/pages/Setting/AccountDelete/AccountDeleteComplete";
 import Start from "@/pages/Start/Start";
+import { formatDateToYYYYMMDD } from "@/utils/date/formatYYYYMMDD";
 
 import RouteErrorBoundary from "./RouteErrorBoundary";
 
@@ -60,6 +61,21 @@ function PortfolioRoute() {
   return hasDemoSession() ? <Outlet /> : <Navigate to="/" replace />;
 }
 
+function PortfolioWriteRoute() {
+  const { state } = useLocation();
+  const date = formatDateToYYYYMMDD(new Date());
+  const quote = findDemoQuoteByDate(date);
+  if (!quote) return <Write />;
+
+  return (
+    <Navigate
+      to="/fix"
+      replace
+      state={{ date, quoteId: quote.id, returnTo: state?.returnTo }}
+    />
+  );
+}
+
 /**
  * 앱 전체 라우트
  */
@@ -94,7 +110,7 @@ export default function AppRoutes() {
             element={isPortfolio ? <PortfolioRoute /> : <ProtectedRoute />}
           >
             <Route path="/home/:date?" element={<Home />} />
-            <Route path="/write" element={<Write />} />
+            <Route path="/write" element={isPortfolio ? <PortfolioWriteRoute /> : <Write />} />
             <Route path="/fix" element={<EditQuoteTags />} />
             <Route path="/archive" element={<Archive />}>
               <Route index element={<CalendarPage />} />

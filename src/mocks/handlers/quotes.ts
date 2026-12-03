@@ -8,6 +8,7 @@ import {
 } from "@/demo/quoteViews";
 import {
   changeDemoQuotes,
+  findDemoQuoteByDate,
   getDemoQuotes,
   setDemoSampleBookmark,
 } from "@/demo/storage";
@@ -84,16 +85,21 @@ export const quotesHandlers = [
         );
       }
       const quote = await changeDemoQuotes((quotes) => {
+        const now = new Date();
+        if (findDemoQuoteByDate(formatDateToYYYYMMDD(now), quotes)) return null;
+
         const item = {
           ...body,
           taggedMemberIds: body.taggedMemberIds ?? [],
           id: Math.max(Date.now(), (quotes[0]?.id ?? 0) + 1),
-          createDate: new Date().toISOString(),
+          createDate: now.toISOString(),
         };
         quotes.unshift(item);
         return item;
       });
-      return HttpResponse.json(demoQuoteView(quote), { status: 201 });
+      return quote
+        ? HttpResponse.json(demoQuoteView(quote), { status: 201 })
+        : HttpResponse.json({ message: "오늘 이미 명언을 작성했어요." }, { status: 409 });
     }
     const taggedMemberNames = (body.taggedMemberIds || [])
       .map((id) => getMockMember(id)?.nickname)
