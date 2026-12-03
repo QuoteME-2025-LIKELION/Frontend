@@ -1,9 +1,10 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 
+import { getQuoteInputError } from "../src/utils/quote/quoteInput.ts";
+
 const ipLimit = 5;
 const dailyLimit = 50;
-const maxInputLength = 50;
 
 // 할당량 확인과 차감을 한 번에 실행해 동시 요청도 두 상한을 넘지 않는다.
 const quotaScript = `
@@ -189,9 +190,8 @@ export async function handleRecommendation(
     } catch {
       return json({ message: "입력 내용을 확인해 주세요." }, 400);
     }
-    if (!content || Array.from(content).length > maxInputLength) {
-      return json({ message: "입력은 1~50자까지 가능해요." }, 400);
-    }
+    const inputError = getQuoteInputError(content, "ai");
+    if (inputError) return json({ message: inputError }, 400);
   }
 
   let usage: Awaited<ReturnType<typeof quota>>;

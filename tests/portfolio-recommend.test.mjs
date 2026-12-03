@@ -23,7 +23,7 @@ test('portfolio AI rejects invalid input, fails closed, and consumes both quotas
     return local ? handleRecommendation(req, process.env, true) : endpoint.fetch(req);
   };
   assert.equal((await (await request('192.0.2.1')).json()).enabled, false);
-  assert.equal((await request('192.0.2.1', { content: '하루를 기록해요.' })).status, 503);
+  assert.equal((await request('192.0.2.1', { content: '오늘 하루의 생각들을 한 문장으로 기록해요.' })).status, 503);
 
   process.env.GEMINI_API_KEY = 'fixture';
   const redisUrl = 'https://redis.example';
@@ -31,6 +31,7 @@ test('portfolio AI rejects invalid input, fails closed, and consumes both quotas
   process.env.UPSTASH_REDIS_REST_TOKEN = 'fixture';
   const counters = new Map();
   const totals = new Map();
+  const totalReservations = () => [...totals.values()].reduce((sum, total) => sum + total, 0);
   let generations = 0;
   let redisDown = false;
   let geminiDown = false;
@@ -64,8 +65,11 @@ test('portfolio AI rejects invalid input, fails closed, and consumes both quotas
     return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
   });
 
-  const submit = (ip) => request(ip, { content: '하루를 기록해요.' });
+  const submit = (ip) => request(ip, { content: '오늘 하루의 생각들을 한 문장으로 기록해요.' });
   assert.equal((await request('192.0.2.1', { content: '가'.repeat(51) })).status, 400);
+  assert.equal((await request('192.0.2.1', { content: '너무 짧아요.' })).status, 400);
+  assert.equal((await request('192.0.2.1', { content: '1234567890123456' })).status, 400);
+  assert.equal(totalReservations(), 0);
   assert.equal((await submit('spoofed')).status, 503);
   redisDown = true;
   assert.equal((await submit('192.0.2.1')).status, 503);
@@ -97,7 +101,7 @@ test('portfolio AI rejects invalid input, fails closed, and consumes both quotas
   testingLocal = true;
   const localUsage = await (await request(null, undefined, true)).json();
   assert.equal(localUsage.remainingCount, 5);
-  assert.equal((await request(null, { content: '하루를 기록해요.' }, true)).status, 200);
+  assert.equal((await request(null, { content: '오늘 하루의 생각들을 한 문장으로 기록해요.' }, true)).status, 200);
   assert.equal((await (await request(null, undefined, true)).json()).remainingCount, 4);
 
   testingLocal = false;
