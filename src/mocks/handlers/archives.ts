@@ -3,7 +3,6 @@ import { http, HttpResponse } from "msw";
 import {
   mockArchives,
   mockOwnArchives,
-  mockLikedArchives,
   mockBookmarkedArchives,
 } from "@/data/mock/archives";
 import { isPortfolio } from "@/demo/mode";
@@ -29,17 +28,6 @@ export const archivesHandlers = [
   http.get("/api/archives/me", () => {
     return HttpResponse.json(
       isPortfolio ? getDemoQuoteViews() : mockOwnArchives
-    );
-  }),
-  http.get("/api/archives/likes", () => {
-    return HttpResponse.json(
-      isPortfolio
-        ? getDemoSampleQuoteViews(new Date())
-            .filter((quote) =>
-              mockLikedArchives.some((liked) => liked.quoteId === quote.id)
-            )
-            .map((quote) => ({ ...quote, isLiked: true }))
-        : mockLikedArchives
     );
   }),
   http.get("/api/archives/bookmarks", ({ request }) => {

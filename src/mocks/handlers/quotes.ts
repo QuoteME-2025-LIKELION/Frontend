@@ -212,12 +212,6 @@ export const quotesHandlers = [
       statusCode: 200,
     });
   }),
-  http.post("/api/quotes/:quoteId/like", () => {
-    return new HttpResponse(null, { status: 200 });
-  }),
-  http.delete("/api/quotes/:quoteId/like", () => {
-    return new HttpResponse(null, { status: 200 });
-  }),
   // ==========================================
   // 6. 태그 요청 (Tag Requests)
   // ==========================================

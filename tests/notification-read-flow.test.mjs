@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { createSourceLoader } from './helpers/loadSource.mjs';
 
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
@@ -43,6 +44,55 @@ const { default: Notification } = await import(
   await load('pages/Notification/Notification.tsx')
 );
 const item = { id: 3, type: 'FRIEND_REQUEST', isRead: false };
+
+const loadQueries = createSourceLoader((source) => source
+  .replace('"@/api/api"', JSON.stringify(url(`
+    export default {
+      get: (...args) => globalThis.__notificationApi.get(...args),
+      put: (...args) => globalThis.__notificationApi.put(...args),
+    };
+  `)))
+  .replace('"@tanstack/react-query"', JSON.stringify(url(`
+    export const useQuery = options => options;
+    export const useMutation = options => options;
+    export const useQueryClient = () => globalThis.__notificationApi.client;
+  `)))
+);
+const queries = await import(await loadQueries('hooks/queries/useNotificationsQuery.ts'));
+
+test('the unread indicator observes only visible notifications and follows read updates', async () => {
+  const client = new QueryClient();
+  const calls = [];
+  globalThis.__notificationApi = {
+    client,
+    async get(path, { params }) {
+      calls.push([path, params.category]);
+      const hidden = { ...item, id: 1, type: 'LIKE' };
+      return { data: params.category ? [hidden] : [hidden, item, { ...item, id: 4, isRead: true }] };
+    },
+  };
+  const list = queries.useNotificationsQuery();
+  const unread = new QueryObserver(client, queries.useUnreadNotificationCountQuery());
+  const rows = await client.fetchQuery(list);
+  assert.deepEqual(rows.map(({ id }) => id), [3, 4]);
+  assert.deepEqual(unread.getOptimisticResult(unread.options).data, { count: 1 });
+  await queries.useMarkNotificationReadMutation().onSuccess(null, item.id);
+  assert.deepEqual(unread.getOptimisticResult(unread.options).data, { count: 0 });
+  assert.deepEqual(await client.fetchQuery(queries.useNotificationsQuery('TAG')), []);
+  assert.deepEqual(calls, [['/api/notifications', undefined], ['/api/notifications', 'TAG']]);
+  client.clear();
+});
+
+test('saving settings disables the unused flag even when restoring old settings', async () => {
+  globalThis.__notificationApi = { put: (path, body) => ({ path, body }) };
+  const { mutationFn } = queries.useUpdateNotificationSettingsMutation();
+  const saved = await mutationFn({ likeEnabled: true, tagEnabled: true, quoteReminderTime: null });
+  assert.deepEqual(saved, {
+    path: '/api/notifications/settings',
+    body: { likeEnabled: false, tagEnabled: true },
+  });
+});
+
 function fixture(read) {
   const h = { state: [], next: 0, routes: [], read };
   globalThis.__notificationRead = h;

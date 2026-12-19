@@ -33,7 +33,6 @@ export interface QuoteFeedItem {
   taggedNicknames?: string[];
   tags?: QuoteTag[];
   myTagStatus?: QuoteTagStatus;
-  isLiked?: boolean;
   isBookmarked?: boolean;
   isFriendQuote?: boolean;
   timeAgo?: string;
@@ -142,8 +141,6 @@ export const quoteApi = {
     api.post(`/api/quotes/requests/${requestId}/accept`),
   getTagRequests: (quoteId: number) =>
     api.get<QuoteTagRequest[]>(`/api/quotes/${quoteId}/requests`),
-  likeQuote: (quoteId: number) => api.post(`/api/quotes/${quoteId}/like`),
-  unlikeQuote: (quoteId: number) => api.delete(`/api/quotes/${quoteId}/like`),
   bookmarkQuote: (quoteId: number) =>
     api.post<BookmarkQuoteResponse>(`/api/quotes/${quoteId}/bookmark`),
   unbookmarkQuote: (quoteId: number) =>

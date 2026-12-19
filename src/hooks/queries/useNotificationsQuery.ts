@@ -12,33 +12,27 @@ export const notificationQueryKeys = {
   all: ["notifications"] as const,
   list: (category?: NotificationCategory) =>
     [...notificationListKey, category ?? "all"] as const,
-  unreadCount: () => [...notificationQueryKeys.all, "unread-count"] as const,
   settings: () => [...notificationQueryKeys.all, "settings"] as const,
 };
 
-/**
- * 알림 목록을 서버에서 조회하고 React Query 캐시에 저장
- */
-export function useNotificationsQuery(category?: NotificationCategory) {
-  return useQuery({
+function notificationListOptions(category?: NotificationCategory) {
+  return {
     queryKey: notificationQueryKeys.list(category),
-    queryFn: async () => {
-      const res = await notificationApi.getNotifications(category);
-      return res.data;
-    },
-  });
+    queryFn: () => notificationApi.getNotifications(category),
+  };
 }
 
-/**
- * 미읽음 알림 수 조회
- */
+export function useNotificationsQuery(category?: NotificationCategory) {
+  return useQuery(notificationListOptions(category));
+}
+
+// 서버의 미읽음 합계에는 화면에서 제외한 알림도 포함되므로 전체 목록 캐시를 공유한다.
 export function useUnreadNotificationCountQuery() {
   return useQuery({
-    queryKey: notificationQueryKeys.unreadCount(),
-    queryFn: async () => {
-      const res = await notificationApi.getUnreadCount();
-      return res.data;
-    },
+    ...notificationListOptions(),
+    select: (items) => ({
+      count: items.filter(({ isRead }) => isRead === false).length,
+    }),
   });
 }
 
@@ -73,9 +67,6 @@ export function useMarkNotificationReadMutation() {
         )
       );
       void queryClient.invalidateQueries(lists);
-      void queryClient.invalidateQueries({
-        queryKey: notificationQueryKeys.unreadCount(),
-      });
     },
   });
 }

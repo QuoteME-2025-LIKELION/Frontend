@@ -42,7 +42,6 @@ const DEFAULT_SETTINGS: NotificationSettingsType = {
   friendEnabled: true,
   tagEnabled: true,
   pokeEnabled: true,
-  likeEnabled: true,
   quoteReminderEnabled: true,
   quoteReminderTime: "10:00",
   marketingEnabled: false,
@@ -53,7 +52,6 @@ const MASTER_SETTING_KEYS = [
   "friendEnabled",
   "tagEnabled",
   "pokeEnabled",
-  "likeEnabled",
   "quoteReminderEnabled",
 ] as const;
 
@@ -200,7 +198,6 @@ export default function NotificationSetting() {
         friendEnabled: nextValue,
         tagEnabled: nextValue,
         pokeEnabled: nextValue,
-        likeEnabled: nextValue,
         quoteReminderEnabled: nextValue,
         marketingEnabled: draftSettings.marketingEnabled,
       },

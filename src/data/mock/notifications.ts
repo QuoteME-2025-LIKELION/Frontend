@@ -5,7 +5,6 @@ export const mockNotificationSettings = {
   friendEnabled: true,
   tagEnabled: true,
   pokeEnabled: false,
-  likeEnabled: true,
   quoteReminderEnabled: true,
   quoteReminderTime: "10:00",
   marketingEnabled: false,

@@ -7,7 +7,6 @@
  * - POKE: 찌른 사람의 Member ID
  * - GROUP: 초대된 그룹의 Group ID
  * - TAG: 태그된 Quote ID
- * - LIKE: 삭제 요청 예정 - 혹시 몰라서 임시로 둠
  * - TAG_REQUEST: 태그 요청된 Quote ID
  * @property {string | null} senderName - 알림 발신자 이름
  * @property {string} createDate - 알림 생성 일자
@@ -19,7 +18,6 @@ export interface Notification {
   type:
     | "QUOTE_REMINDER"
     | "POKE"
-    | "LIKE"
     | "TAG"
     | "TAG_REQUEST"
     | "TAG_ACCEPTED"

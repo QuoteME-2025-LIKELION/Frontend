@@ -20,7 +20,6 @@ const Bookmarks = lazy(() => import("@/pages/Archive/Bookmarks/Bookmarks"));
 const CalendarPage = lazy(
   () => import("@/pages/Archive/Calendar/CalendarPage")
 );
-const Likes = lazy(() => import("@/pages/Archive/Likes/Likes"));
 const MyQuotes = lazy(() => import("@/pages/Archive/MyQuotes/MyQuotes"));
 const CreateGroup = lazy(() => import("@/pages/CreateGroup/CreateGroup"));
 const FriendGroup = lazy(() => import("@/pages/FriendGroup/FriendGroup"));
@@ -115,7 +114,6 @@ export default function AppRoutes() {
             <Route path="/archive" element={<Archive />}>
               <Route index element={<CalendarPage />} />
               <Route path="my-quotes" element={<MyQuotes />} />
-              <Route path="likes" element={<Likes />} />
               <Route path="bookmarks" element={<Bookmarks />} />
             </Route>
             <Route path="/notification" element={<Notification />} />

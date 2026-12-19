@@ -73,7 +73,6 @@ export function demoQuoteView(quote: DemoQuote) {
     tags,
     isAiGenerated: Boolean(quote.summary),
     isBookmarked: Boolean(quote.isBookmarked),
-    isLiked: false,
   };
 }
 

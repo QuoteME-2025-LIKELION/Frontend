@@ -13,7 +13,6 @@ export const mockArchives = [
       { memberId: 4, nickname: "여울" },
     ],
     isBookmarked: true,
-    isLiked: false,
   },
   {
     id: 2,
@@ -30,7 +29,6 @@ export const mockArchives = [
       { memberId: 9, nickname: "하람" },
     ],
     isBookmarked: true,
-    isLiked: true,
   },
   {
     id: 3,
@@ -42,7 +40,6 @@ export const mockArchives = [
     taggedMemberNames: ["윤슬"],
     tags: [{ memberId: 2, nickname: "윤슬" }],
     isBookmarked: false,
-    isLiked: false,
   },
 ];
 
@@ -61,26 +58,6 @@ export const mockOwnArchives = [
     taggedMemberNames: ["윤슬", "서하", "하람"],
     taggedMembers: ["윤슬", "서하", "하람"],
     isBookmarked: false,
-    isLiked: true,
-  },
-];
-
-export const mockLikedArchives = [
-  {
-    id: 5,
-    quoteId: 5,
-    content: "오늘의 작은 용기는 내일의 습관이 된다",
-    originalContent:
-      "돌아보면 마음에 남는 건 바쁜 하루 속의 조용했던 순간이다.",
-    createDate: "2025-11-03",
-    createdAt: "2025-11-03",
-    authorName: "지안",
-    authorNickname: "지안",
-    authorBirthYear: 1999,
-    taggedMemberNames: ["윤슬", "서하", "하람"],
-    taggedMembers: ["윤슬", "서하", "하람"],
-    isBookmarked: true,
-    isLiked: true,
   },
 ];
 
@@ -98,6 +75,5 @@ export const mockBookmarkedArchives = [
     taggedMemberNames: ["서하"],
     taggedMembers: ["서하"],
     isBookmarked: true,
-    isLiked: false,
   },
 ];

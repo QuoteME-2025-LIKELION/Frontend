@@ -184,40 +184,6 @@ export function useQuoteTagRequestsQuery(quoteId: number | undefined) {
 }
 
 /**
- * 명언 좋아요 후 명언 조회 캐시 갱신
- */
-export function useLikeQuoteMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (quoteId: number) => quoteApi.likeQuote(quoteId),
-    onSuccess: () => {
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: quoteQueryKeys.all }),
-        queryClient.invalidateQueries({ queryKey: ["archives"] }),
-      ]);
-    },
-  });
-}
-
-/**
- * 명언 좋아요 취소 후 명언 조회 캐시 갱신
- */
-export function useUnlikeQuoteMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (quoteId: number) => quoteApi.unlikeQuote(quoteId),
-    onSuccess: () => {
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: quoteQueryKeys.all }),
-        queryClient.invalidateQueries({ queryKey: ["archives"] }),
-      ]);
-    },
-  });
-}
-
-/**
  * 명언 북마크 후 명언/아카이브 캐시 갱신
  */
 export function useBookmarkQuoteMutation() {

@@ -5,7 +5,6 @@ import { archiveApi } from "@/api/archiveApi";
 export const archiveQueryKeys = {
   all: ["archives"] as const,
   myQuotes: () => [...archiveQueryKeys.all, "my-quotes"] as const,
-  likes: () => [...archiveQueryKeys.all, "likes"] as const,
   bookmarks: (month?: string) =>
     [...archiveQueryKeys.all, "bookmarks", month ?? "all"] as const,
   byDate: (date: string) => [...archiveQueryKeys.all, "date", date] as const,
@@ -19,19 +18,6 @@ export function useMyArchivesQuery() {
     queryKey: archiveQueryKeys.myQuotes(),
     queryFn: async () => {
       const res = await archiveApi.getMyArchives();
-      return res.data;
-    },
-  });
-}
-
-/**
- * 좋아요한 아카이브 명언 목록 조회
- */
-export function useLikedArchivesQuery() {
-  return useQuery({
-    queryKey: archiveQueryKeys.likes(),
-    queryFn: async () => {
-      const res = await archiveApi.getLikedArchives();
       return res.data;
     },
   });
