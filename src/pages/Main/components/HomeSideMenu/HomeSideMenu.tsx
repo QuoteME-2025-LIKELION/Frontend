@@ -28,9 +28,14 @@ export default function HomeSideMenu({
 }: HomeSideMenuProps) {
   const navigate = useNavigate();
   const dialogRef = useModalDialog();
-  const { data: appVersion, isPending: isVersionPending, isError: isVersionError } =
-    useAppVersionQuery(active);
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
+  const {
+    data: appVersion,
+    isPending: isVersionPending,
+    isError: isVersionError,
+  } = useAppVersionQuery(active);
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(
+    null
+  );
   const toastSequence = useRef(0);
 
   useEffect(() => {
@@ -70,7 +75,10 @@ export default function HomeSideMenu({
           }
         } finally {
           textArea.remove();
-          if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+          if (
+            previousFocus instanceof HTMLElement &&
+            previousFocus.isConnected
+          ) {
             previousFocus.focus({ preventScroll: true });
           }
         }
@@ -151,13 +159,19 @@ export default function HomeSideMenu({
           <S.ToggleBtnBox>
             <S.ToggleBtn
               type="button"
-              onClick={() => navigate("/friend-group", { state: { backToPrevious: true } })}
+              onClick={() =>
+                navigate("/friend-group", { state: { backToPrevious: true } })
+              }
             >
               친구 및 그룹
             </S.ToggleBtn>
             <S.ToggleBtn
               type="button"
-              onClick={() => navigate("/account-setting", { state: { backToPrevious: true } })}
+              onClick={() =>
+                navigate("/account-setting", {
+                  state: { backToPrevious: true },
+                })
+              }
             >
               계정 관리
             </S.ToggleBtn>
@@ -169,7 +183,9 @@ export default function HomeSideMenu({
             </S.ToggleBtn>
             <S.ToggleBtn
               type="button"
-              onClick={() => navigate("/notices", { state: { backToPrevious: true } })}
+              onClick={() =>
+                navigate("/notices", { state: { backToPrevious: true } })
+              }
             >
               공지사항
             </S.ToggleBtn>
@@ -177,7 +193,7 @@ export default function HomeSideMenu({
           <S.ToggleInfoBox>
             {(!isPortfolio || TERMS_PRIVACY_URL) && (
               <S.TermsButton type="button" onClick={handleOpenTerms}>
-                이용약관 및 개인정보 처리
+                이용약관 및 개인정보처리방침
               </S.TermsButton>
             )}
             {!isPortfolio && (
@@ -202,7 +218,9 @@ export default function HomeSideMenu({
           </S.ToggleInfoBox>
         </S.Toggle>
         {toast && (
-          <S.CopyToast key={toast.id} role="status">{toast.message}</S.CopyToast>
+          <S.CopyToast key={toast.id} role="status">
+            {toast.message}
+          </S.CopyToast>
         )}
       </S.ToggleWrapper>
     </>
