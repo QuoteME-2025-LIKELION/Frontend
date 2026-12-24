@@ -1,12 +1,14 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import type { Notification } from "@/types/notification.type";
 import { formatTimeAgo } from "@/utils/date/formatTimeAgo";
+import { notificationLetter } from "@/utils/notification/notificationAvatar";
 
 import * as S from "./NotificationLog.styles";
 
 interface NotificationLogProps {
   notification: Notification;
+  photo?: string;
   onClick?: () => void;
   disabled?: boolean;
   busy?: boolean;
@@ -26,6 +28,7 @@ interface NotificationLogProps {
  */
 export default function NotificationLog({
   notification,
+  photo,
   onClick,
   disabled = false,
   busy = false,
@@ -43,12 +46,7 @@ export default function NotificationLog({
         : isTagNotification
           ? "태그"
           : "친구";
-  const iconVariant = isGroupNotification
-    ? "group"
-    : isTagNotification
-      ? "tag"
-      : "friend";
-  const iconText = iconVariant === "friend" ? "Q" : "G";
+  const [failedPhoto, setFailedPhoto] = useState<string>();
 
   const renderMessage = () => {
     if (message) {
@@ -95,17 +93,22 @@ export default function NotificationLog({
       <span id={readStatusId} hidden>
         {notification.isRead ? "읽은 알림" : "읽지 않은 알림"}
       </span>
-      <S.Icon
-        aria-hidden="true"
-        $variant={iconVariant}
-        $isRead={notification.isRead}
-      >
-        {iconText}
-      </S.Icon>
+      {photo && failedPhoto !== photo ? (
+        <S.Photo
+          key={photo}
+          src={photo}
+          alt=""
+          onError={() => setFailedPhoto(photo)}
+        />
+      ) : (
+        <S.Icon aria-hidden="true" $isRead={notification.isRead}>
+          {notificationLetter(type)}
+        </S.Icon>
+      )}
       <S.Wrapper>
         <S.TextBox>
           <S.Category>{category}</S.Category>
-          <S.Message>
+          <S.Message $isRead={notification.isRead}>
             {!message && type !== "QUOTE_REMINDER" && senderName}
             {renderMessage()}
           </S.Message>

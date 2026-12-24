@@ -1,4 +1,8 @@
+import { useMemo } from "react";
+
+import { useFriendsQuery } from "@/hooks/queries/useFriendQueries";
 import type { Notification } from "@/types/notification.type";
+import { createNotificationAvatar } from "@/utils/notification/notificationAvatar";
 
 import * as S from "../Notification.styles";
 import NotificationLog from "../NotificationLog/NotificationLog";
@@ -17,6 +21,12 @@ export default function NotificationList({
   openingId,
   onNotificationClick,
 }: NotificationListProps) {
+  const { data: friends } = useFriendsQuery(notifications.length > 0);
+  const getPhoto = useMemo(
+    () => createNotificationAvatar(friends ?? []),
+    [friends]
+  );
+
   if (notifications.length === 0) {
     return (
       <S.Message>
@@ -33,6 +43,7 @@ export default function NotificationList({
           <NotificationLog
             key={item.id}
             notification={item}
+            photo={getPhoto(item)}
             disabled={openingId !== null}
             busy={openingId === item.id}
             onClick={() => onNotificationClick(item)}

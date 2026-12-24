@@ -43,26 +43,27 @@ export const TextBox = styled.div`
   overflow: hidden;
 `;
 
-export const Icon = styled.span<{
-  $variant: "group" | "friend" | "tag";
-  $isRead: boolean;
-}>`
+export const Photo = styled.img`
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+`;
+
+export const Icon = styled.span<{ $isRead: boolean }>`
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: ${({ $isRead, $variant }) => {
-    if ($isRead) return theme.colors.white;
-    return $variant === "friend" ? theme.colors.white : theme.colors.primary;
-  }};
-  border: ${({ $isRead, $variant }) =>
-    $isRead || $variant === "friend" ? `1px solid ${theme.colors["grey-100"]}` : "none"};
-  color: ${({ $isRead, $variant }) => {
-    if ($isRead) return theme.colors["grey-400"];
-    return $variant === "friend" ? theme.colors.black : theme.colors.white;
-  }};
+  background: ${({ $isRead }) =>
+    $isRead ? theme.colors.white : theme.colors.primary};
+  border: 1px solid
+    ${({ $isRead }) =>
+      $isRead ? theme.colors["grey-100"] : theme.colors.primary};
+  color: ${({ $isRead }) =>
+    $isRead ? theme.colors["grey-400"] : theme.colors.white};
   ${theme.fonts.batang};
   font-size: 1.5rem;
   font-weight: 700;
@@ -77,7 +78,9 @@ export const Category = styled.span`
   font-weight: 500;
 `;
 
-export const Message = styled.div`
+export const Message = styled.div<{ $isRead: boolean }>`
+  color: ${({ $isRead }) =>
+    $isRead ? theme.colors["grey-400"] : theme.colors.black};
   overflow-wrap: anywhere;
   white-space: pre-line;
   max-width: 100%;
